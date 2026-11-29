@@ -8,7 +8,7 @@
 //! in `native-deps.toml` (default prefix `target/native/prefix`, or `AUTOCROP_NATIVE_PREFIX`) and
 //! **refuses to build against anything older than 3.1.4**. With `heif` it links the libheif of the
 //! same prefix (which has dav1d linked in and finds the libde265 plugin at run time) and **refuses
-//! anything older than 1.23.5**. It never searches the system, never uses pkg-config or vcpkg,
+//! anything older than 1.23.7**. It never searches the system, never uses pkg-config or vcpkg,
 //! and never falls back to a vendored copy (ADR-0004, ADR-0008, ADR-0009).
 
 #[path = "native_header.rs"]

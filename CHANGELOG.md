@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- **libheif 1.23.7** (was 1.23.5; 1.23.6 and 1.23.7 fix several high-rated decoder bugs: memory and CPU
+  exhaustion, a heap use-after-free and out-of-bounds reads) and **dav1d 1.5.5** (an x86 out-of-bounds read).
+  Both are linked into `auto-crop.exe`; **0.0.7 and earlier contain the old versions**. 1.23.7 is now the
+  lowest version the build accepts.
+- `url` 2.5.9 (RUSTSEC-2026-0592, a stack overflow on nested `blob:` URLs) and `cookie` 0.18.3
+  (RUSTSEC-2026-0594), both used through Tauri.
+
+### Fixed
+
+- A damaged lossless WebP could panic debug builds of the WebP decoder (found by fuzzing; the released
+  builds already reported such a file as damaged).
+
 ## 0.0.7 (2026-11-20), Windows build
 
 A seventh early build. It is still **not** the CLI-only v0.1.0 of [ROADMAP.md](ROADMAP.md) milestone M2, the

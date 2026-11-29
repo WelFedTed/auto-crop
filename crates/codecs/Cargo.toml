@@ -19,7 +19,7 @@ fixtures = ["dep:tiff"]
 # DCT-domain scaled decode, lossless transforms through tj3Transform, the baseline JPEG encoder.
 # Off by default: the default build is pure Rust and needs no C toolchain (ROADMAP M1.18, ADR-0008).
 turbojpeg = []
-# HEIC, HEIF and AVIF decoding through libheif (>= 1.23.5) with dav1d (AV1) and the libde265 plugin
+# HEIC, HEIF and AVIF decoding through libheif (>= 1.23.7) with dav1d (AV1) and the libde265 plugin
 # (HEVC), built by `cargo xtask build-native` from the pins in native-deps.toml (ADR-0009). Off by
 # default: the default build is pure Rust, needs no C toolchain and probes (header only) but does
 # not decode HEIC and AVIF.

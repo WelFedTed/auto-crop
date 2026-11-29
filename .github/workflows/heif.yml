@@ -218,17 +218,17 @@ jobs:
           echo "$out" | grep -q "^ERR code=hevc_decoder_missing"
           out=$("$probe" "$avif"); echo "plugin absent, AVIF: $out"
           echo "$out" | grep -q "^OK 48x32 " && echo "$out" | grep -q "hevc=false" && echo "$out" | grep -q "av1=true"
-      - name: Negative test - a libheif older than 1.23.5 must make the build fail (red with 1.23.4)
+      - name: Negative test - a libheif older than 1.23.7 must make the build fail (red with 1.23.6)
         shell: bash
         run: |
           rm -rf target/native-old && cp -r target/native/prefix target/native-old
-          sed -i.bak 's/#define LIBHEIF_VERSION "[0-9.]*"/#define LIBHEIF_VERSION "1.23.4"/' target/native-old/include/libheif/heif_version.h
-          grep -q '"1.23.4"' target/native-old/include/libheif/heif_version.h
+          sed -i.bak 's/#define LIBHEIF_VERSION "[0-9.]*"/#define LIBHEIF_VERSION "1.23.6"/' target/native-old/include/libheif/heif_version.h
+          grep -q '"1.23.6"' target/native-old/include/libheif/heif_version.h
           if out=$(AUTOCROP_NATIVE_PREFIX="${GITHUB_WORKSPACE}/target/native-old" cargo build -p auto-crop-codecs --features heif 2>&1); then
-            echo "a libheif 1.23.4 header was NOT rejected"; exit 1
+            echo "a libheif 1.23.6 header was NOT rejected"; exit 1
           fi
-          echo "$out" | grep -q "older than 1.23.5" || { echo "failed for the wrong reason: $out"; exit 1; }
-          echo "libheif 1.23.4 was rejected, as required"
+          echo "$out" | grep -q "older than 1.23.7" || { echo "failed for the wrong reason: $out"; exit 1; }
+          echo "libheif 1.23.6 was rejected, as required"
       - name: Decode time of a 12 MP AVIF (informational, shared runner, NOISY)
         shell: bash
         run: |

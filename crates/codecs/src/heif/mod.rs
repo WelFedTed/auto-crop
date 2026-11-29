@@ -35,11 +35,11 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
-/// The libheif version the build script verified (at least 1.23.5).
+/// The libheif version the build script verified (at least 1.23.7).
 pub const LINKED_VERSION: &str = env!("AUTOCROP_HEIF_VERSION");
 
 /// Security floor of libheif (ADR-0004): checked at build time and again on the loaded library.
-const VERSION_FLOOR: (u32, u32, u32) = (1, 23, 5);
+const VERSION_FLOOR: (u32, u32, u32) = (1, 23, 7);
 
 /// Largest tile count of a grid or overlay (libheif's own default is 16.7 million).
 const MAX_TILES: u64 = 65_536;

@@ -125,8 +125,9 @@ fn eval(expr: &str) -> Option<i64> {
     }
 }
 
-/// libheif 1.23.5 (ADR-0004): the floor for the HEIF path, with the `heif_security_limits` API.
-pub const HEIF_VERSION_FLOOR: (u32, u32, u32) = (1, 23, 5);
+/// libheif 1.23.7: the floor for the HEIF path. The `heif_security_limits` API came with 1.23.5
+/// (ADR-0004); 1.23.6 and 1.23.7 are security releases with high-rated fixes in the decoder.
+pub const HEIF_VERSION_FLOOR: (u32, u32, u32) = (1, 23, 7);
 
 /// `1.23.5` -> (1, 23, 5); missing or non-numeric parts are 0.
 pub fn parse_version(v: &str) -> (u32, u32, u32) {
@@ -201,12 +202,12 @@ mod tests {
     fn the_libheif_floor_is_enforced_and_struct_fields_are_read() {
         let h =
             |v: &str| format!("#define LIBHEIF_VERSION_MAJOR 1\n#define LIBHEIF_VERSION \"{v}\"\n");
-        assert_eq!(check_heif_version(&h("1.23.5")), Ok("1.23.5".into()));
+        assert_eq!(check_heif_version(&h("1.23.7")), Ok("1.23.7".into()));
         assert_eq!(check_heif_version(&h("1.24.0")), Ok("1.24.0".into()));
         assert_eq!(check_heif_version(&h("2.0.0")), Ok("2.0.0".into()));
-        for old in ["1.23.4", "1.23.1", "1.20.2", "0.99.9"] {
+        for old in ["1.23.6", "1.23.5", "1.23.1", "1.20.2", "0.99.9"] {
             let e = check_heif_version(&h(old)).unwrap_err();
-            assert!(e.contains("older than 1.23.5"), "{e}");
+            assert!(e.contains("older than 1.23.7"), "{e}");
         }
         assert!(check_heif_version("").is_err());
         assert_eq!(parse_version("1.23.5"), (1, 23, 5));

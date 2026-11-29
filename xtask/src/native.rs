@@ -580,7 +580,7 @@ mod tests {
         let libs = parse(&fs::read_to_string("../native-deps.toml").unwrap()).unwrap();
         assert!(validate(&libs).is_empty(), "{:?}", validate(&libs));
         for (name, floor) in [
-            ("libheif", "1.23.5"),
+            ("libheif", "1.23.7"),
             ("libde265", "1.1.3"),
             ("libjpeg-turbo", "3.1.4"),
         ] {
@@ -610,7 +610,7 @@ mod tests {
         let dav1d = libs.iter().find(|l| l.name == "dav1d").unwrap();
         assert_eq!(
             (dav1d.build.as_str(), dav1d.version.as_str()),
-            ("meson", "1.5.4")
+            ("meson", "1.5.5")
         );
         assert!(dav1d.flags.iter().any(|f| f == "-Ddefault_library=shared"));
         // dav1d has to be installed before libheif is configured, or WITH_DAV1D=ON finds nothing.
