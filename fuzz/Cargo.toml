@@ -79,6 +79,13 @@ path = "src/bin/make_seeds.rs"
 name = "mutate"
 path = "src/bin/mutate.rs"
 
+# As in the root manifest: image-webp's Huffman sum wraps (and is then refused) in the shipped
+# build. cargo passes `overflow-checks=off` only when debug assertions are on for the package, and
+# cargo-fuzz turns them on through RUSTFLAGS, so both are stated.
+[profile.release.package.image-webp]
+debug-assertions = true
+overflow-checks = false
+
 [profile.release]
 panic = "unwind"
 debug = 1

@@ -56,5 +56,13 @@ opt-level = 2
 [profile.dev.package.auto-crop-eval]
 opt-level = 3
 
+# image-webp 0.2.4 (the newest) adds Huffman code lengths in a u16 that a hostile VP8L file
+# overflows (huffman.rs:65); its own validity check then refuses the file. The shipped release build
+# has no overflow checks and returns that typed error; debug and test builds must behave the same
+# (found by the `limits` fuzz target, input in fuzz/regressions/limits/). Drop this override when
+# image-webp checks the addition itself.
+[profile.dev.package.image-webp]
+overflow-checks = false
+
 [profile.release]
 panic = "unwind"
