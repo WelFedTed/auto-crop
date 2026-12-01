@@ -2,7 +2,7 @@
 
 Status: since decision **B22** (2026-11-19) every release is **one file per platform**, not a zip, installer or app bundle. Nothing is signed or notarised (B15: no paid signing, no Apple account). Decisions: B9 (Windows first, CI on all three OSes), B12 as amended by B22 (the decoders are linked in), ADR-0004, ADR-0005, ADR-0009, ADR-0013. The HEIC details are in [testing/heif-native.md](testing/heif-native.md).
 
-> **GitHub Actions is off (decision [B24](plan/00-decision-log.md), 2026-11-30).** All the workflows below are disabled. Releases up to 0.0.7 were built and smoke-tested by them. A release would now be built on the owner's Windows PC ([Building it](#building-it)), and **that has not been done yet**. The workflow files stay in the repository as the most exact record of the build and test steps.
+> **GitHub Actions is off (decision [B24](plan/00-decision-log.md), 2026-11-30).** All the workflows below are disabled. Releases up to 0.0.7 were built and smoke-tested by them. A release is now built and tested on the owner's Windows PC ([Building it](#building-it)); the first such build passed on 2026-12-01 and has not been published. The workflow files stay in the repository as a record of how earlier releases were made.
 
 > **macOS and Linux are frozen (decision B23, 2026-11-19).** Only the Windows file is released and looked after. `package-macos.yml` and `package-linux.yml` last built and passed their smoke tests on 2026-11-20 (Apple silicon and Linux; Intel macOS was best-effort and its last run failed only on a missing ad-hoc signature, changed since and not re-run). The sections about macOS and Linux below describe how those workflows worked, not something that ships.
 
@@ -27,17 +27,23 @@ The one file has three faces, chosen by its arguments (`entry()` in `crates/shel
 
 ## How the decoders are in the file
 
-libheif, libde265 (HEVC) and dav1d (AV1) are built from the hash-checked, pinned sources of `native-deps.toml` as **static archives** (`cargo xtask build-native --static`, into `target/native/prefix-static`), with libde265 built into libheif (no plugin) and no encoder, then linked into the executable (`AUTOCROP_NATIVE_PREFIX=<prefix-static> AUTOCROP_HEIF_STATIC=1`, `crates/codecs/build.rs`). `cargo xtask check-native --binary <file>` fails the build when the file contains an x265, x264 or AV1-encoder symbol or imports a heif, dav1d or de265 library. Only the system's own libraries stay dynamic: the C and C++ runtime and system DLLs on Windows, libSystem and the WebKit framework on macOS, glibc, libstdc++, WebKitGTK and GTK on Linux.
+libheif, libde265 (HEVC) and dav1d (AV1) are built from the hash-checked, pinned sources of `native-deps.toml` as **static archives** (`cargo xtask build-native --static`, into `target/native/prefix-static`), with libde265 built into libheif (no plugin) and no encoder, then linked into the executable (`AUTOCROP_NATIVE_PREFIX=<prefix-static> AUTOCROP_HEIF_STATIC=1`, `crates/codecs/build.rs`). `cargo xtask check-native --binary <file>` fails the build when the file contains an x265, x264 or AV1-encoder symbol or imports a heif, dav1d or de265 library. The heif, dav1d and de265 libraries are never imported; what stays dynamic is the C and C++ runtime (on Windows see [the limit below](#not-verified-known-limits)) and system DLLs on Windows, libSystem and the WebKit framework on macOS, glibc, libstdc++, WebKitGTK and GTK on Linux.
 
 **LGPL.** libheif and libde265 are LGPL-3.0-or-later. Linking them statically replaces the "separate, replaceable shared library" form of B12; the recipient's right to relink is met by the public source: the exact versions and hashes are in `native-deps.toml`, `cargo xtask build-native --static` rebuilds the archives and `cargo build --release -p auto-crop-shell --features gui,custom-protocol,heif` with the two environment variables above rebuilds the file. The licence texts are in `THIRD_PARTY_NOTICES.md` and in the repository.
 
 ## Building it
 
-**Not yet done on the owner's PC** (B24). These are the steps of `package-windows.yml` written out for a local build; until someone has run them, treat them as untested. The workflow ran on a clean runner, so a local build can differ in ways it never met.
+These steps passed on the owner's Windows 11 PC on 2026-12-01 (B24). That PC is a developer machine, not the clean runner the workflow used, so the result says nothing about what a fresh Windows install is missing.
 
-Needed: Visual Studio 2022 with the C++ tools, CMake, Ninja, Meson, NASM (these four build the decoders), Rust (`rust-toolchain.toml`), Node 22 and `cargo-about`. On 2026-11-30 Ninja, Meson and NASM were not found on the owner's `PATH`; `cargo xtask doctor` reports which of the build tools are missing and how to install them. If a build step cannot find the compiler, run it from a "Developer PowerShell for VS 2022".
+Needed: Visual Studio 2022 with the C++ tools, CMake, Ninja, Meson, NASM (these four build the decoders), Rust (`rust-toolchain.toml`), Node and `cargo-about`. Versions used: Visual C++ 19.44, CMake 4.4.4, Ninja 1.13.2, Meson 1.12.1, NASM 3.02, Node 26. `cargo xtask doctor` reports which build tools are missing. An ordinary PowerShell was enough: Meson found the compiler by itself.
 
-In PowerShell, from the repository root:
+Ninja and Meson were installed with `python -m pip install --user meson==1.12.1 ninja==1.13.2` and NASM with `winget install --id NASM.NASM -e`. Neither folder is put on `PATH` by those commands, so first add them for the current PowerShell window (the Python version is part of the first path):
+
+```powershell
+$env:PATH = "$env:APPDATA\Python\Python314\Scripts;$env:LOCALAPPDATA\bin\NASM;$env:PATH"
+```
+
+Then, from the repository root (the library step took about 11 minutes and the release build about 9):
 
 ```powershell
 cargo xtask build-native --static
@@ -65,17 +71,19 @@ cargo about generate about.hbs --manifest-path crates/shell/Cargo.toml --feature
 
 The build writes `target\release\AutoCrop.exe`; releases call it `auto-crop.exe`.
 
-**Before publishing a locally built file**, do what the workflow did after the build. There is no local script for this yet, so follow the steps named "Assemble the release files" and "Smoke test of auto-crop.exe ALONE" in `package-windows.yml`:
+**Before publishing**, assemble the release files and test the executable on its own. A window appears for ten seconds; leave it alone, because the test fails if the app exits early:
 
-1. Put `auto-crop.exe`, `THIRD_PARTY_NOTICES.md` and `SHA256SUMS` (LF line ends, or `sha256sum -c` rejects it) in an empty folder under `target\`, which Git ignores.
-2. Check that the file contains neither `AUTOCROP_ESCAPE` nor `AUTOCROP-FAULT:` (test-only hooks).
-3. Run the smoke test described below: the file alone in an empty folder, `target\native\prefix-static` renamed away, `PATH` reduced to System32. Rename the folder back afterwards.
+```powershell
+pwsh -NoProfile -File packaging\package-windows.ps1
+```
+
+It checks that the file holds no test-only hooks, writes `auto-crop.exe`, `THIRD_PARTY_NOTICES.md` and `SHA256SUMS` (LF line ends) to `target\package-local\<time>\dist` and runs the smoke test described below. In the first session the app stayed up in five of six starts; in one it exited with code 0 inside ten seconds. The cause was not found (a closed window would look like that), and the following starts passed.
 
 On macOS and Linux (frozen, B23) the needs were `brew install cmake meson ninja` (plus `nasm` on Intel) with `MACOSX_DEPLOYMENT_TARGET=12.0`, and on Ubuntu 22.04 `nasm meson ninja-build cmake pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev`.
 
 ## What the smoke tests prove
 
-`packaging/smoke-single.sh` (macOS and Linux; the Windows workflow has the same steps in PowerShell) copies the file **alone** into an empty folder, after the native build tree has been moved away and the library search variables cleared, and runs it:
+`packaging/smoke-single.sh` (macOS and Linux; `packaging/package-windows.ps1` has the same steps for Windows) copies the file **alone** into an empty folder, after the native build tree has been moved away and the library search variables cleared, and runs it:
 
 1. `--version` and `doctor` start, and doctor reports libheif (linked in) with HEVC and AV1 found.
 2. The `worker:` line of doctor names the executable itself; the `sandbox:` line is the level the worker reported from inside it, never `none`; from inside the worker its file access and process creation are denied.
@@ -92,6 +100,7 @@ On top of that: `check-native --binary` (no forbidden symbols, no decoder librar
 
 ## Not verified, known limits
 
+- **Windows: the file is not fully stand-alone.** It imports `msvcp140.dll`, the Microsoft C++ runtime. That file comes with Visual Studio or the "Microsoft Visual C++ Redistributable (x64)", not with Windows itself, so a PC without it is expected to be unable to start the app. The released 0.0.7 imports it too. Neither the workflow's smoke test nor the local one can catch this (both only cut `PATH` down to System32, where an installed runtime lives), and it has not been tried on a clean PC. `packaging/allowed-libs.txt` currently lists the file as allowed.
 - Everything up to 0.0.7 ran on GitHub-hosted runners (apart from a run of the released `auto-crop.exe` on the owner's PC); no real Mac or Linux hardware, no real touch input, no screen reader.
 - Unsigned and not notarised; macOS and Linux have no `.app`, `.dmg`, AppImage, `.deb` or desktop entry any more (a desktop entry and file associations are a follow-up).
 - On Windows the AppContainer worker is started from a **staged copy of the executable** (`%LOCALAPPDATA%\AutoCrop\worker-stage\<fingerprint>`, one copy per build, older ones removed), because an AppContainer cannot read the folder the file sits in.

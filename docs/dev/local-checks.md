@@ -70,13 +70,13 @@ The other workflows have no equivalent in this list. When a change touches one o
 
 | Area | Workflow files | What stands in the way on the owner's PC |
 |---|---|---|
-| HEIC and AVIF with the real native libraries, the decode worker | `heif.yml`, `native.yml`, `worker.yml` | Ninja, Meson and NASM are not installed |
+| HEIC and AVIF with the real native libraries, the decode worker | `heif.yml`, `native.yml`, `worker.yml` | they use the shared library build; only the static release build has been tried here (see [packaging](../packaging.md)) |
 | libjpeg-turbo, output formats, oracle comparisons | `turbojpeg.yml`, `output-formats.yml`, `oracles.yml`, `ocr-oracle.yml` | extra tools (NASM, Tesseract, unpaper and others) |
 | Instruction-count performance gate | `perf-gate.yml` | Valgrind is Linux only |
 | Accuracy, parity, baselines, synthetic data | `accuracy-smoke.yml`, `eval-parity.yml`, `baselines.yml`, `synth.yml`, `nightly-metrics.yml` | Python environments; not tried |
 | ONNX Runtime and inference | `standin.yml`, `inference.yml` | the pinned ONNX Runtime download returns 404 (since November 2026) |
 | macOS and Linux (frozen, B23), arm64, devcontainer | the matrices, `package-*.yml`, `nightly.yml`, `sandbox.yml`, `devcontainer.yml` | needs those systems |
-| Building and smoke-testing the release file | `package-windows.yml` | see [packaging](../packaging.md): not done locally yet |
+| Building and smoke-testing the release file | `package-windows.yml` | done locally: follow [packaging](../packaging.md) |
 | Workflow lint | the `zizmor` job in `ci.yml` | only matters if workflows are enabled again |
 
 The nightly accuracy numbers on the `metrics` branch are no longer updated.
