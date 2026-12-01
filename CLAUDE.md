@@ -9,7 +9,7 @@ Auto Crop is a free, open-source (MIT OR Apache-2.0) cross-platform desktop app 
 | Document | Role |
 |---|---|
 | [PLAN.md](PLAN.md) | Entry point: scope, architecture at a glance, milestone overview, risks, assumptions the owner may veto |
-| [docs/plan/00-decision-log.md](docs/plan/00-decision-log.md) | **Authoritative decisions (B1-B21) and assumptions.** If anything disagrees with it, the decision log wins. If you think a decision is wrong, raise it with the owner; never override it silently. |
+| [docs/plan/00-decision-log.md](docs/plan/00-decision-log.md) | **Authoritative decisions (B1-B24) and assumptions.** If anything disagrees with it, the decision log wins. If you think a decision is wrong, raise it with the owner; never override it silently. |
 | [docs/plan/](docs/plan/) | Detailed design, one file per area (01 vision ... 08 release/security/risks). `PLAN 2.7` means section 7 of `02-architecture.md` |
 | [ROADMAP.md](ROADMAP.md) | **Living checklist**, grouped by milestone/release, with stable item IDs, exit gates and a progress table |
 | [docs/research/](docs/research/README.md) | Research snapshots from 2026-09-30 (fact-checked once; re-verify versions, licences and policies before relying on them) |
@@ -31,6 +31,7 @@ Auto Crop is a free, open-source (MIT OR Apache-2.0) cross-platform desktop app 
 - Untrusted image parsers written in C (libheif, libde265, PDFium) run in the sandboxed worker-process pool with pixel, memory and time caps (B12).
 - Non-goals for 1.0 (B19): OCR, scanner/camera capture, watch-folder processing, mobile, general photo editing.
 - Numbers marked PROVISIONAL in the docs are unmeasured estimates; replace them with measured values as the benchmark harness comes online.
+- **No GitHub Actions** (B24): the workflows are disabled. Never run, re-run, re-enable or add one without the owner's word. Run the checks locally ([docs/dev/local-checks.md](docs/dev/local-checks.md)) before pushing, and say what was not checked.
 
 ## Working conventions
 

@@ -1,5 +1,7 @@
 # Codecs: limits, probe, decode guard and the hostile-file gate
 
+> **GitHub Actions is off (decision [B24](../plan/00-decision-log.md), 2026-11-30).** The workflows are disabled, so where this document says that something runs in CI or in a workflow, it no longer runs by itself. Run it by hand: see [local checks](../dev/local-checks.md). Results of past runs stay as records.
+
 Roadmap: M1.12 (sniff and probe), M1.13 (`DecodeLimits`), M1.14 (decode guard), M1.15 (JPEG, PNG), M1.16 (TIFF, WebP), M1.17 (EXIF orientation, ICC), M1.18-M1.21 (libjpeg-turbo path, scaled decode, lossless transform, baseline encoders; see the last section), M1.20 (lossless JPEG transform, safe-Rust variant), M1.69 (hostile-file corpus). Design: [PLAN 3.1, 3.6, 3.10](../plan/03-image-io-formats.md). Code: `crates/codecs` (safe Rust; the lint is `deny(unsafe_code)` and the only `unsafe` is the libjpeg-turbo binding in `src/turbo/ffi/`, compiled only with the `turbojpeg` feature) and `xtask/src/hostile.rs`.
 
 ## How to run

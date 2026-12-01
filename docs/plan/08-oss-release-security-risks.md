@@ -3,6 +3,8 @@
 
 # 8. Open source, release engineering, security and risks
 
+> **Note (decision [B24](00-decision-log.md), 2026-11-30):** the project does not use GitHub Actions. Where this design says that something runs in CI, it is run locally instead ([local checks](../dev/local-checks.md)) or not at all.
+
 This section defines how Auto Crop is licensed, built, shipped, defended and kept alive at $0 (B15). It applies B2 (MIT OR Apache-2.0), B9 (Windows x64 first, three-OS CI from day one), B12 (bundled libde265), B17 (AI disclosure, Flathub after 1.0), B18 (offline) and B21 (private golden set). Where research disagreed with a decision, the decision won and the mitigation is stated in place. Risk-register owners are release phases; ROADMAP.md maps them to M-numbers. Unmeasured numbers are PROVISIONAL. Owner-decision assumptions (A-n) are cited where they apply; 01 §1.7 holds the full A-1 to A-12 list and 8.11 the ones this section needs decided.
 
 ## 8.1 Licensing and dependency policy

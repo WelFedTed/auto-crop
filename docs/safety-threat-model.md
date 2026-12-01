@@ -1,5 +1,7 @@
 # Data-loss threat model of the overwrite path
 
+> **GitHub Actions is off (decision [B24](plan/00-decision-log.md), 2026-11-30).** The workflows are disabled, so where this document says that something runs in CI or in a workflow, it no longer runs by itself. Run it by hand: see [local checks](dev/local-checks.md). Results of past runs stay as records.
+
 ROADMAP M2.64 (first version, written with the single-file save of M2.83). PLAN 2.7 is the protocol;
 this page maps every way an in-place save, a conversion or a restore could lose or corrupt an original
 to the mitigation and to the test that fails if the mitigation goes away. A row with no test is listed

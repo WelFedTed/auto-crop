@@ -1,5 +1,7 @@
 # The sandboxed decode worker: what CI proved, per OS
 
+> **GitHub Actions is off (decision [B24](../plan/00-decision-log.md), 2026-11-30).** The workflows are disabled, so where this document says that something runs in CI or in a workflow, it no longer runs by itself. Run it by hand: see [local checks](../dev/local-checks.md). Results of past runs stay as records.
+
 Decision record: [ADR-0013](../adr/0013-decode-worker-pool.md) (design), [ADR-0006](../adr/0006-decode-sandbox.md) (the spike). Code: `crates/sandbox/`, `crates/worker/`. Workflow: `.github/workflows/worker.yml` (manual or on a push that touches those crates). Latency: [../perf/sandbox-worker.md](../perf/sandbox-worker.md).
 
 ## Running it yourself

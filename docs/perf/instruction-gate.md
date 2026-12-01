@@ -1,5 +1,7 @@
 # Instruction-count gate (M1.58, X.02)
 
+> **GitHub Actions is off (decision [B24](../plan/00-decision-log.md), 2026-11-30).** The workflows are disabled, so where this document says that something runs in CI or in a workflow, it no longer runs by itself. Run it by hand: see [local checks](../dev/local-checks.md). Results of past runs stay as records.
+
 Wall-clock benchmarks on shared runners are noisy, so only instruction counts gate a change. The
 gate runs [gungraun](https://crates.io/crates/gungraun) 0.20.0 (Valgrind Callgrind; Linux only;
 the runner binary `gungraun-runner` must have the same version) over small fixed inputs, builds the

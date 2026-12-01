@@ -1,5 +1,7 @@
 # HEIC, HEIF and AVIF: building, running and testing the libheif path
 
+> **GitHub Actions is off (decision [B24](../plan/00-decision-log.md), 2026-11-30).** The workflows are disabled, so where this document says that something runs in CI or in a workflow, it no longer runs by itself. Run it by hand: see [local checks](../dev/local-checks.md). Results of past runs stay as records.
+
 Decision record: [ADR-0009](../adr/0009-heif-decode-backend.md). Design: [PLAN 3.4](../plan/03-image-io-formats.md). Code: `crates/codecs/src/heif/` (feature `heif`), `crates/codecs/src/parse/heif.rs` (header walk, always built), `xtask build-native`, `.github/workflows/heif.yml`.
 
 ## What is built

@@ -1,5 +1,7 @@
 # Auto Crop: plan
 
+> **Note (decision [B24](docs/plan/00-decision-log.md), 2026-11-30):** the project does not use GitHub Actions. Where this design says that something runs in CI, it is run locally instead ([local checks](docs/dev/local-checks.md)) or not at all.
+
 **Auto Crop: the offline batch fixer for scans, receipts and photos.** A free, open-source (MIT OR Apache-2.0) desktop app for Windows, macOS and Linux that automatically crops, rotates, deskews and perspective-corrects images, offers to whiten paper and sharpen text on black-and-white documents, and converts formats (first of all HEIC/HEIF to JPG).
 
 **Status (2026-10-01): planning complete, no code written yet.** Repository to be created as `WelFedTed/auto-crop` (public). This file is the entry point; the reasoning lives in [docs/plan/](docs/plan/), the to-do list in [ROADMAP.md](ROADMAP.md).

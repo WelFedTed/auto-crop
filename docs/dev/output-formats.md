@@ -1,5 +1,7 @@
 # Output formats: TIFF, lossless WebP and PDF (engineering notes)
 
+> **GitHub Actions is off (decision [B24](../plan/00-decision-log.md), 2026-11-30).** The workflows are disabled, so where this document says that something runs in CI or in a workflow, it no longer runs by itself. Run it by hand: see [local checks](local-checks.md). Results of past runs stay as records.
+
 Roadmap: M11.20 to M11.21 (lossless half), M11.29, M11.30 (one page), M11.32 to M11.35, M11.38, M11.39, M11.40, M11.56 to M11.59 (Linux slice); M7.28 to M7.31 (1-bit output). Design: [PLAN 3.2.3, 3.3, 3.6](../plan/03-image-io-formats.md). Decision B11: "support all image formats", exports JPEG, PNG, WebP, AVIF, TIFF (including 1-bit CCITT G4) and PDF (JPEG XL later). This file says what exists, how it is checked, and what does not exist yet.
 
 ## What can be written

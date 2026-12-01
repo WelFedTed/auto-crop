@@ -1,5 +1,7 @@
 # Accuracy harness (`auto-crop-eval`)
 
+> **GitHub Actions is off (decision [B24](../plan/00-decision-log.md), 2026-11-30).** The workflows are disabled, so where this document says that something runs in CI or in a workflow, it no longer runs by itself. Run it by hand: see [local checks](../dev/local-checks.md). Results of past runs stay as records.
+
 Roadmap: M1.45-M1.50 (and the type-level part of M1.52). Design: [PLAN 7.2, 7.4, 7.6, 7.8](../plan/07-performance-accuracy-quality.md). Code: `crates/eval`. Wrapped by `cargo xtask eval ...` and `cargo xtask synth ...`. (The fuller developer guide is M1.82; this page is the working reference until then.)
 
 The harness runs a **predictor** over a **manifest** of images with ground-truth page quads and reports geometry metrics. Synthetic data only detects regressions between builds; it never backs a real-world accuracy claim (B6).

@@ -4,6 +4,8 @@
 
 **Status (2026-10-01):** planning complete, **no code written yet**. Next: owner review (P.05), then milestone M0. Scope of v1.0 is large by design (owner decision B10); see [Why this order](#why-this-order) and the gate-miss rule A-4.
 
+**No CI (B24):** run the [local checks](docs/dev/local-checks.md); items needing CI stay open.
+
 ## How to use this file
 
 1. **Tick in the same commit.** `- [ ]` becomes `- [x]` only when the item is done and verified. Gate items (`GATE`) are ticked only with measured evidence linked from the commit or PR. A missed gate is never relaxed silently (assumption A-4); it goes back to the owner.

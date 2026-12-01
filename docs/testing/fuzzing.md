@@ -1,5 +1,7 @@
 # Fuzzing: cargo-fuzz targets, CI and crash replay
 
+> **GitHub Actions is off (decision [B24](../plan/00-decision-log.md), 2026-11-30).** The workflows are disabled, so where this document says that something runs in CI or in a workflow, it no longer runs by itself. Run it by hand: see [local checks](../dev/local-checks.md). Results of past runs stay as records.
+
 Roadmap: M1.70 (targets), M1.71 (CI and replay); later targets are M2.61 and M6.63, and X.21 is the standing cadence. Code: `fuzz/` (own `[workspace]`, never shipped), workflow `.github/workflows/fuzz.yml`, replay test `xtask/tests/fuzz_regressions.rs`.
 
 ## Targets

@@ -1,5 +1,7 @@
 # OCR oracle (M1.66)
 
+> **GitHub Actions is off (decision [B24](../../docs/plan/00-decision-log.md), 2026-11-30).** The workflows are disabled, so where this document says that something runs in CI or in a workflow, it no longer runs by itself. Run it by hand: see [local checks](../../docs/dev/local-checks.md). Results of past runs stay as records.
+
 Dev-only: Auto Crop ships no OCR (B19). The oracle measures how readable an image is by running
 Tesseract 5.x with fixed, logged settings and scoring the text against a transcript. M1.68 (enhance
 sweep), M7.50 and M12.55 extend it; the hand transcripts of the golden receipts (M1.67) stay

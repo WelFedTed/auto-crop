@@ -2,7 +2,9 @@
 
 Status: since decision **B22** (2026-11-19) every release is **one file per platform**, not a zip, installer or app bundle. Nothing is signed or notarised (B15: no paid signing, no Apple account). Decisions: B9 (Windows first, CI on all three OSes), B12 as amended by B22 (the decoders are linked in), ADR-0004, ADR-0005, ADR-0009, ADR-0013. The HEIC details are in [testing/heif-native.md](testing/heif-native.md).
 
-> **macOS and Linux are frozen (decision B23, 2026-11-19).** Only the Windows file is released and looked after. `package-macos.yml` and `package-linux.yml` still work (both last built and passed their smoke tests on 2026-11-20, Apple silicon and Linux; Intel macOS was best-effort and its last run failed only on a missing ad-hoc signature, fixed since) and stay as manual workflows; nothing is released from them until the freeze ends. The sections about macOS and Linux below describe how those workflows work, not something that ships.
+> **GitHub Actions is off (decision [B24](plan/00-decision-log.md), 2026-11-30).** All the workflows below are disabled. Releases up to 0.0.7 were built and smoke-tested by them. A release would now be built on the owner's Windows PC ([Building it](#building-it)), and **that has not been done yet**. The workflow files stay in the repository as the most exact record of the build and test steps.
+
+> **macOS and Linux are frozen (decision B23, 2026-11-19).** Only the Windows file is released and looked after. `package-macos.yml` and `package-linux.yml` last built and passed their smoke tests on 2026-11-20 (Apple silicon and Linux; Intel macOS was best-effort and its last run failed only on a missing ad-hoc signature, changed since and not re-run). The sections about macOS and Linux below describe how those workflows worked, not something that ships.
 
 ## What a release contains
 
@@ -31,25 +33,45 @@ libheif, libde265 (HEVC) and dav1d (AV1) are built from the hash-checked, pinned
 
 ## Building it
 
-The workflows are `workflow_dispatch` only, use SHA-pinned actions and read-only permissions, and build everything on the runner, because the owner's machine has no cmake, ninja, meson or nasm: the static libraries, the UI (`npm ci`, `npm run build`), then the shell (`--features gui,custom-protocol,heif`) and `cargo xtask check-native --binary`. Third-party notices come from `cargo about`.
+**Not yet done on the owner's PC** (B24). These are the steps of `package-windows.yml` written out for a local build; until someone has run them, treat them as untested. The workflow ran on a clean runner, so a local build can differ in ways it never met.
 
-```
-gh workflow run package-windows.yml --ref main      # also package-linux.yml, package-macos.yml
-gh run list --workflow package-windows.yml --limit 1
-gh run download <run-id> -n auto-crop-windows-x64-<ver>
-```
+Needed: Visual Studio 2022 with the C++ tools, CMake, Ninja, Meson, NASM (these four build the decoders), Rust (`rust-toolchain.toml`), Node 22 and `cargo-about`. On 2026-11-30 Ninja, Meson and NASM were not found on the owner's `PATH`; `cargo xtask doctor` reports which of the build tools are missing and how to install them. If a build step cannot find the compiler, run it from a "Developer PowerShell for VS 2022".
 
-By hand, on Windows (Visual Studio build tools, cmake, ninja, meson, nasm, Node 22):
+In PowerShell, from the repository root:
 
-```
+```powershell
 cargo xtask build-native --static
-(cd ui && npm ci --ignore-scripts && npm run build)
-$env:AUTOCROP_NATIVE_PREFIX = "$PWD\target\native\prefix-static"; $env:AUTOCROP_HEIF_STATIC = "1"
-cargo build --release -p auto-crop-shell --features gui,custom-protocol,heif
-# the file is target\release\AutoCrop.exe; releases call it auto-crop.exe
 ```
 
-macOS needs `brew install cmake meson ninja` (plus `nasm` on Intel) and `MACOSX_DEPLOYMENT_TARGET=12.0`; Linux (Ubuntu 22.04 or the devcontainer) needs `nasm meson ninja-build cmake pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev`.
+```powershell
+npm --prefix ui ci --ignore-scripts; npm --prefix ui run build
+```
+
+```powershell
+$env:AUTOCROP_NATIVE_PREFIX = "$PWD\target\native\prefix-static"; $env:AUTOCROP_HEIF_STATIC = "1"
+```
+
+```powershell
+cargo build --release -p auto-crop-shell --features gui,custom-protocol,heif
+```
+
+```powershell
+cargo xtask check-native --binary target/release/AutoCrop.exe
+```
+
+```powershell
+cargo about generate about.hbs --manifest-path crates/shell/Cargo.toml --features gui,heif -o THIRD_PARTY_NOTICES.md
+```
+
+The build writes `target\release\AutoCrop.exe`; releases call it `auto-crop.exe`.
+
+**Before publishing a locally built file**, do what the workflow did after the build. There is no local script for this yet, so follow the steps named "Assemble the release files" and "Smoke test of auto-crop.exe ALONE" in `package-windows.yml`:
+
+1. Put `auto-crop.exe`, `THIRD_PARTY_NOTICES.md` and `SHA256SUMS` (LF line ends, or `sha256sum -c` rejects it) in an empty folder under `target\`, which Git ignores.
+2. Check that the file contains neither `AUTOCROP_ESCAPE` nor `AUTOCROP-FAULT:` (test-only hooks).
+3. Run the smoke test described below: the file alone in an empty folder, `target\native\prefix-static` renamed away, `PATH` reduced to System32. Rename the folder back afterwards.
+
+On macOS and Linux (frozen, B23) the needs were `brew install cmake meson ninja` (plus `nasm` on Intel) with `MACOSX_DEPLOYMENT_TARGET=12.0`, and on Ubuntu 22.04 `nasm meson ninja-build cmake pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev`.
 
 ## What the smoke tests prove
 
@@ -70,7 +92,7 @@ On top of that: `check-native --binary` (no forbidden symbols, no decoder librar
 
 ## Not verified, known limits
 
-- Everything ran on GitHub-hosted runners only; no real Mac or Linux hardware, no real touch input, no screen reader.
+- Everything up to 0.0.7 ran on GitHub-hosted runners (apart from a run of the released `auto-crop.exe` on the owner's PC); no real Mac or Linux hardware, no real touch input, no screen reader.
 - Unsigned and not notarised; macOS and Linux have no `.app`, `.dmg`, AppImage, `.deb` or desktop entry any more (a desktop entry and file associations are a follow-up).
 - On Windows the AppContainer worker is started from a **staged copy of the executable** (`%LOCALAPPDATA%\AutoCrop\worker-stage\<fingerprint>`, one copy per build, older ones removed), because an AppContainer cannot read the folder the file sits in.
 - The worker is the whole application image (WebView and GUI code included, unused in that mode); on Linux the address-space limit of the worker has to cover the GTK and WebKit libraries the loader maps. If a platform shows that this does not work, the fix is a separate worker binary for that platform, not a change of the one-file promise.

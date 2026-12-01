@@ -1,5 +1,7 @@
 # tools/synth: synthetic test-data generator
 
+> **GitHub Actions is off (decision [B24](../../docs/plan/00-decision-log.md), 2026-11-30).** The workflows are disabled, so where this document says that something runs in CI or in a workflow, it no longer runs by itself. Run it by hand: see [local checks](../../docs/dev/local-checks.md). Results of past runs stay as records.
+
 Roadmap M1.30 to M1.35. Design: [PLAN 7.5](../../docs/plan/07-performance-accuracy-quality.md). Developer tool, never shipped, never imports or runs anything from the application (a CI guard enforces it).
 
 It renders known-text pages and receipts, photographs them with a pinhole camera over procedural desks, degrades the picture like a phone camera would, and writes the files plus a `manifest.jsonl` (v1) that the accuracy harness (`auto-crop-eval`) reads. The ground-truth quad is **analytic** (the four page corners through the camera matrix in float64), not measured from the pixels, and the transcript of every page is known. Synthetic data only detects regressions; it never backs a real-world accuracy claim (B6).

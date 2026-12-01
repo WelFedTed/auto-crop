@@ -3,6 +3,8 @@
 
 # 7. Performance, accuracy and quality engineering
 
+> **Note (decision [B24](00-decision-log.md), 2026-11-30):** the project does not use GitHub Actions. Where this design says that something runs in CI, it is run locally instead ([local checks](../dev/local-checks.md)) or not at all.
+
 "Very fast, very accurate" (brief item 4) is only enforceable as numbers a machine checks on every change. This section defines those numbers, the harness that measures them, the corpus behind it, and the gates that block a merge or a release. **Every unmeasured figure is PROVISIONAL**: the inputs are extrapolations from desktop CPUs (Ryzen 9 5950X/7950X, older i7s) or design targets, and nothing has been measured on a laptop, on Apple silicon or through Tauri IPC. Budgets are p50 unless a percentile is named. The harness exists before any GUI work (decision E).
 
 **Reference hardware.** *Tier-M*: 6C/12T x86-64 AVX2 laptop (Ryzen 5 7640U or Core i5-1335U class) or Apple M1, 16 GB, NVMe, on AC power. *Tier-L*: the C1 floor (4 cores, 8 GB), with budgets 2x Tier-M. Windows Tier-M is the primary baseline because the first release is Windows-only (B9).
