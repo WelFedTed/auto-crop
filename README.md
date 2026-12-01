@@ -59,9 +59,9 @@ With no output option `process` **overwrites your files**, after saving a verifi
 
 ## Install
 
-Version 0.0.7 is on the [Releases page](https://github.com/WelFedTed/auto-crop/releases). **Windows 10/11 x64 is the only supported platform for now** (macOS and Linux are frozen until the app is otherwise finished, decision B23). The release is **one stand-alone file**: nothing to unzip or install. Check the download against `SHA256SUMS`.
+Version 0.0.7 is on the [Releases page](https://github.com/WelFedTed/auto-crop/releases). **Windows 10/11 x64 is the only supported platform for now** (macOS and Linux are frozen until the app is otherwise finished, decision B23). The release is **one file**: no archive to unzip and no installer. Check the download against `SHA256SUMS`.
 
-- **Windows 10/11 x64:** download `auto-crop.exe` and run it. It needs the Microsoft Edge WebView2 runtime (part of Windows 11 and current Windows 10) and the [Microsoft Visual C++ Redistributable (x64)](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist), which many PCs already have; without it Windows is expected to report that `MSVCP140.dll` is missing.
+- **Windows 10/11 x64:** download `auto-crop.exe` and run it. It needs the Microsoft Edge WebView2 runtime (part of Windows 11 and current Windows 10) and the [Microsoft Visual C++ Redistributable (x64)](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist), which many PCs already have; without it Windows is expected to report that `MSVCP140.dll` is missing. Newer source builds have that runtime inside the file.
 
 The same file is the app (run it with no arguments), the command-line tool (run it with arguments, for example `auto-crop process --help`; see [docs/cli.md](docs/cli.md)) and the sandboxed decoder helper (the app starts itself for it). HEIC, HEIF and AVIF decoding is built in. Run it from `cmd` as `start /wait auto-crop.exe process ...` so the prompt waits for it. `auto-crop doctor` prints the sandbox level. How the file is built, how to rebuild it yourself and what is not verified: [docs/packaging.md](docs/packaging.md). These are early builds: see [CHANGELOG.md](CHANGELOG.md) for what they do and do not do. No macOS or Linux files are released. The project no longer uses GitHub Actions (decision B24), so the macOS and Linux code is not being built or tested.
 

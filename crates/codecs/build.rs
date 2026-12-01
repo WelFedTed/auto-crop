@@ -148,6 +148,9 @@ fn heif(prefix: &Path) {
         // For the sanitizer job: libheif, libde265 (linked in, no plugin) and dav1d built as static
         // archives with -fsanitize=address, so overruns inside the C code are caught too.
         println!("cargo:rustc-link-search=native={}", lib.display());
+        // The archives are copied into this crate when it is compiled, so a rebuilt archive must
+        // compile it again even when no header changed.
+        println!("cargo:rerun-if-changed={}", lib.display());
         for l in ["heif", "de265", "dav1d"] {
             println!("cargo:rustc-link-lib=static={}", static_name(&lib, l));
         }

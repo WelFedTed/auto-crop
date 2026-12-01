@@ -27,7 +27,7 @@ The one file has three faces, chosen by its arguments (`entry()` in `crates/shel
 
 ## How the decoders are in the file
 
-libheif, libde265 (HEVC) and dav1d (AV1) are built from the hash-checked, pinned sources of `native-deps.toml` as **static archives** (`cargo xtask build-native --static`, into `target/native/prefix-static`), with libde265 built into libheif (no plugin) and no encoder, then linked into the executable (`AUTOCROP_NATIVE_PREFIX=<prefix-static> AUTOCROP_HEIF_STATIC=1`, `crates/codecs/build.rs`). `cargo xtask check-native --binary <file>` fails the build when the file contains an x265, x264 or AV1-encoder symbol or imports a heif, dav1d or de265 library. The heif, dav1d and de265 libraries are never imported; what stays dynamic is the C and C++ runtime (on Windows see [the limit below](#not-verified-known-limits)) and system DLLs on Windows, libSystem and the WebKit framework on macOS, glibc, libstdc++, WebKitGTK and GTK on Linux.
+libheif, libde265 (HEVC) and dav1d (AV1) are built from the hash-checked, pinned sources of `native-deps.toml` as **static archives** (`cargo xtask build-native --static`, into `target/native/prefix-static`), with libde265 built into libheif (no plugin) and no encoder, then linked into the executable (`AUTOCROP_NATIVE_PREFIX=<prefix-static> AUTOCROP_HEIF_STATIC=1`, `crates/codecs/build.rs`). `cargo xtask check-native --binary <file>` fails the build when the file contains an x265, x264 or AV1-encoder symbol or imports a heif, dav1d or de265 library. On Windows the Visual C++ runtime is linked in as well: a static build compiles the three libraries with the static runtime (`/MT`), Tauri's static VC runtime setting covers the rest, and the same check fails on an imported Visual C++ runtime DLL such as `msvcp140.dll` or `vcruntime140.dll` ([runtimes](#not-verified-known-limits)). Only the system's own libraries stay dynamic: system DLLs, the Universal C Runtime among them, on Windows, libSystem and the WebKit framework on macOS, glibc, libstdc++, WebKitGTK and GTK on Linux.
 
 **LGPL.** libheif and libde265 are LGPL-3.0-or-later. Linking them statically replaces the "separate, replaceable shared library" form of B12; the recipient's right to relink is met by the public source: the exact versions and hashes are in `native-deps.toml`, `cargo xtask build-native --static` rebuilds the archives and `cargo build --release -p auto-crop-shell --features gui,custom-protocol,heif` with the two environment variables above rebuilds the file. The licence texts are in `THIRD_PARTY_NOTICES.md` and in the repository.
 
@@ -48,6 +48,8 @@ Then, from the repository root (the library step took about 11 minutes and the r
 ```powershell
 cargo xtask build-native --static
 ```
+
+After changing compiler or build settings, delete `target\native\prefix-static` and the `build-static` folders under `target\native` before that step: the build tools can keep earlier settings in an existing folder. The first build with the static runtime was made from empty folders.
 
 ```powershell
 npm --prefix ui ci --ignore-scripts; npm --prefix ui run build
@@ -100,7 +102,7 @@ On top of that: `check-native --binary` (no forbidden symbols, no decoder librar
 
 ## Not verified, known limits
 
-- **Windows: the file is not fully stand-alone.** It imports `msvcp140.dll`, the Microsoft C++ runtime. That file comes with Visual Studio or the "Microsoft Visual C++ Redistributable (x64)", not with Windows itself, so a PC without it is expected to be unable to start the app. The released 0.0.7 imports it too. Neither the workflow's smoke test nor the local one can catch this (both only cut `PATH` down to System32, where an installed runtime lives), and it has not been tried on a clean PC. `packaging/allowed-libs.txt` currently lists the file as allowed.
+- **Windows runtimes.** From the build of 2026-12-01 on, the executable imports no Visual C++ runtime DLL (checked with `check-native --binary` and with `dumpbin /dependents`), so it needs no Visual C++ Redistributable. **The released 0.0.7 still does**: it imports `msvcp140.dll`, which comes with Visual Studio or the "Microsoft Visual C++ Redistributable (x64)", not with Windows. The smoke tests cannot show such a need (a build machine has the runtime installed); only the import check can. What the file still takes from the system is Windows DLLs, the Universal C Runtime among them (`api-ms-win-crt-*`, part of Windows 10 and 11), and the WebView2 runtime for the window. **It has not been tried on a clean PC.** The price: a fix to the Visual C++ runtime reaches users only through a new release, so update Visual Studio before building one.
 - Everything up to 0.0.7 ran on GitHub-hosted runners (apart from a run of the released `auto-crop.exe` on the owner's PC); no real Mac or Linux hardware, no real touch input, no screen reader.
 - Unsigned and not notarised; macOS and Linux have no `.app`, `.dmg`, AppImage, `.deb` or desktop entry any more (a desktop entry and file associations are a follow-up).
 - On Windows the AppContainer worker is started from a **staged copy of the executable** (`%LOCALAPPDATA%\AutoCrop\worker-stage\<fingerprint>`, one copy per build, older ones removed), because an AppContainer cannot read the folder the file sits in.

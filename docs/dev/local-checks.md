@@ -37,6 +37,15 @@ cargo xtask licenses --check
 cargo about generate about.hbs -o THIRD_PARTY_NOTICES.md
 ```
 
+### Seen to fail now and then
+
+Both are in the release-mode engine run. A rerun that passes does not explain them.
+
+| Test | Seen |
+|---|---|
+| `group_faults::killing_the_process_at_every_step_never_leaves_a_partial_set` | Once on 2026-12-01: a temporary file was still there after recovery, for a kill at `TempWritten(2)` (the check for a partial set had passed). Then it passed in 5 more full release runs and 40 runs alone. **Cause not found.** One reading of the code, not shown by any test: another program held the file for longer than the retries, and rollback goes on without the removal (`crates/engine/src/group.rs`) |
+| `pdf_assembly::two_hundred_encoded_pages_assemble_flat_and_verify_within_the_bar` | Once on 2026-12-01: the structure check took 54.6 ms against a 50 ms bar |
+
 ## Desktop app and UI
 
 For a change under `ui/` or `crates/shell/`, or in anything the shell uses. Build the UI first: the shell embeds `ui/dist`.
@@ -70,7 +79,7 @@ The other workflows have no equivalent in this list. When a change touches one o
 
 | Area | Workflow files | What stands in the way on the owner's PC |
 |---|---|---|
-| HEIC and AVIF with the real native libraries, the decode worker | `heif.yml`, `native.yml`, `worker.yml` | they use the shared library build; only the static release build has been tried here (see [packaging](../packaging.md)) |
+| HEIC and AVIF with the real native libraries, the decode worker | `heif.yml`, `native.yml`, `worker.yml` | they use the shared library build, not tried here. With the static libraries built and the two variables of [packaging](../packaging.md) set, `cargo test -p auto-crop-codecs --features heif` passed on 2026-12-01 (205 tests, 1 ignored; the linker warns `LNK4098` because this test build mixes the two C runtimes) |
 | libjpeg-turbo, output formats, oracle comparisons | `turbojpeg.yml`, `output-formats.yml`, `oracles.yml`, `ocr-oracle.yml` | extra tools (NASM, Tesseract, unpaper and others) |
 | Instruction-count performance gate | `perf-gate.yml` | Valgrind is Linux only |
 | Accuracy, parity, baselines, synthetic data | `accuracy-smoke.yml`, `eval-parity.yml`, `baselines.yml`, `synth.yml`, `nightly-metrics.yml` | Python environments; not tried |

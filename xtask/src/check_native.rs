@@ -158,8 +158,23 @@ pub fn unexpected_native_imports(needed: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// `--binary <exe>`: the executable has no GPL or AV1/HEVC-encoder symbols and imports no decoder
-/// library (they are inside it).
+/// Visual C++ runtime DLLs the Windows single file must NOT import. They come with the "Visual C++
+/// Redistributable", not with Windows, and a build machine always has them, so only the import table
+/// shows the need. (`msvcrt.dll`, `msvcp_win.dll` and the `api-ms-win-crt-*` Universal CRT are parts of Windows.)
+pub fn redistributable_imports(needed: &[String]) -> Vec<String> {
+    needed
+        .iter()
+        .filter(|n| {
+            ["msvcp1", "msvcr1", "vcruntime", "concrt", "vcomp"]
+                .iter()
+                .any(|p| n.starts_with(p))
+        })
+        .cloned()
+        .collect()
+}
+
+/// `--binary <exe>`: the executable has no GPL or AV1/HEVC-encoder symbols, imports no decoder
+/// library (they are inside it) and, on Windows, no Visual C++ runtime DLL (it is inside too).
 fn run_binary(path: &str) -> Result<(), String> {
     let bytes = fs::read(path).map_err(|e| format!("{path}: {e}"))?;
     let mut problems = Vec::new();
@@ -171,6 +186,12 @@ fn run_binary(path: &str) -> Result<(), String> {
             println!("{path}: needs {}", needed.join(", "));
             for n in unexpected_native_imports(&needed) {
                 problems.push(format!("{path}: imports `{n}`; it must be linked in"));
+            }
+            for n in redistributable_imports(&needed) {
+                problems.push(format!(
+                    "{path}: imports `{n}`, which Windows does not include; link the C++ runtime in \
+                     (rebuild the archives with `build-native --static`)"
+                ));
             }
         }
         Err(e) => problems.push(format!("{path}: not inspected ({e})")),
@@ -327,6 +348,32 @@ mod tests {
         }
         assert!(!is_allowed("libaom.so.3", &allow));
         assert!(!is_allowed("libx265.so.199", &allow));
+    }
+
+    #[test]
+    fn the_visual_c_runtime_dlls_are_told_from_those_of_windows() {
+        let names = |l: &[&str]| l.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        let bad = names(&[
+            "msvcp140.dll",
+            "msvcp140_1.dll",
+            "msvcp140d.dll",
+            "vcruntime140.dll",
+            "vcruntime140_1.dll",
+            "msvcr120.dll",
+            "concrt140.dll",
+            "vcomp140.dll",
+        ]);
+        assert_eq!(redistributable_imports(&bad), bad);
+        let fine = names(&[
+            "kernel32.dll",
+            "msvcrt.dll",
+            "msvcp_win.dll",
+            "api-ms-win-crt-runtime-l1-1-0.dll",
+            "ucrtbase.dll",
+            "libstdc++.so.6",
+            "libc++.1.dylib",
+        ]);
+        assert!(redistributable_imports(&fine).is_empty());
     }
 
     #[test]

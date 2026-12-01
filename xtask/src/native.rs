@@ -239,6 +239,19 @@ const STATIC_CMAKE_ARGS: &[&str] = &[
     "-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
 ];
 
+/// On Windows a static build also compiles against the STATIC C and C++ runtime (`/MT`). With the
+/// default (`/MD`) the C++ code in libheif and libde265 makes the single-file application import
+/// `msvcp140.dll`, which Windows does not include (it comes with the Visual C++ Redistributable).
+/// The Universal CRT, part of Windows, stays dynamic: the application's link settings (Tauri's
+/// static VC runtime) choose it. `build` is the manifest's build system.
+fn static_runtime_arg(build: &str, windows: bool) -> Option<&'static str> {
+    match build {
+        "cmake" if windows => Some("-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded"),
+        "meson" if windows => Some("-Db_vscrt=mt"),
+        _ => None,
+    }
+}
+
 fn build_cmake(
     lib: &Lib,
     src: &Path,
@@ -257,6 +270,7 @@ fn build_cmake(
     // after the manifest flags, so they win; the pin and the hash check are unchanged.
     if static_build {
         cfg.args(STATIC_CMAKE_ARGS);
+        cfg.args(static_runtime_arg("cmake", cfg!(windows)));
         if cfg!(windows) && lib.name == "libheif" {
             // libde265's header declares its functions `dllimport` unless told the library is
             // static; libheif's built-in HEVC backend includes that header. The environment (not
@@ -343,6 +357,7 @@ fn build_meson(
     cfg.args(&lib.flags);
     if static_build {
         cfg.arg("-Ddefault_library=static");
+        cfg.args(static_runtime_arg("meson", cfg!(windows)));
     }
     // One-off builds (a sanitizer job: `AUTOCROP_MESON_ARGS="-Db_sanitize=address"`); they come
     // after the manifest flags, so they win; the pin and the hash check are unchanged.
@@ -362,22 +377,21 @@ fn build_meson(
         Command::new("meson").arg("install").arg("-C").arg(build),
         &format!("meson install {}", lib.name),
     )?;
-    if static_build {
-        msvc_static_name(prefix);
+    if static_build && cfg!(windows) {
+        msvc_static_name(prefix)?;
     }
     Ok(())
 }
 
 /// Meson names a static archive `libdav1d.a` even with MSVC; MSVC link lines and libheif's CMake
-/// look for `dav1d.lib`, so the archive gets that name too.
-fn msvc_static_name(prefix: &Path) {
-    if !cfg!(windows) {
-        return;
-    }
+/// look for `dav1d.lib`, so the archive gets that name too. The copy ALWAYS replaces an older one:
+/// a rebuilt dav1d (a security update, in a prefix that is already there) must be the one linked.
+fn msvc_static_name(prefix: &Path) -> Result<(), String> {
     let (a, lib) = (prefix.join("lib/libdav1d.a"), prefix.join("lib/dav1d.lib"));
-    if a.is_file() && !lib.is_file() {
-        let _ = fs::copy(&a, &lib);
+    if a.is_file() {
+        fs::copy(&a, &lib).map_err(|e| format!("{}: {e}", lib.display()))?;
     }
+    Ok(())
 }
 
 /// True when a libheif `CMakeCache.txt` holds a real `DAV1D_LIBRARY` (not empty, not `-NOTFOUND`).
@@ -617,5 +631,32 @@ mod tests {
         let pos = |n: &str| ORDER.iter().position(|x| *x == n).unwrap();
         assert!(pos("dav1d") < pos("libheif"));
         assert!(libs.iter().any(|l| l.name.starts_with("onnxruntime")));
+    }
+
+    #[test]
+    fn a_windows_static_build_asks_for_the_static_c_runtime() {
+        assert_eq!(
+            static_runtime_arg("cmake", true),
+            Some("-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded")
+        );
+        assert_eq!(static_runtime_arg("meson", true), Some("-Db_vscrt=mt"));
+        for build in ["cmake", "meson"] {
+            assert_eq!(static_runtime_arg(build, false), None);
+        }
+        assert_eq!(static_runtime_arg("none", true), None);
+    }
+
+    #[test]
+    fn a_rebuilt_dav1d_replaces_the_older_msvc_copy() {
+        let prefix =
+            std::env::temp_dir().join(format!("auto-crop-xtask-dav1d-{}", std::process::id()));
+        let lib = prefix.join("lib");
+        fs::create_dir_all(&lib).unwrap();
+        fs::write(lib.join("dav1d.lib"), b"old").unwrap();
+        fs::write(lib.join("libdav1d.a"), b"new").unwrap();
+        msvc_static_name(&prefix).unwrap();
+        let copied = fs::read(lib.join("dav1d.lib")).unwrap();
+        fs::remove_dir_all(&prefix).unwrap();
+        assert_eq!(copied, b"new");
     }
 }
