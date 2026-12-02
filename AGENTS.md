@@ -2,7 +2,7 @@
 
 This file is for any AI coding agent working in this repository. [CLAUDE.md](CLAUDE.md) carries the same rules for Claude Code; keep them in sync.
 
-**Status: planning stage / milestone M0.** Read [PLAN.md](PLAN.md), the [decision log](docs/plan/00-decision-log.md) (authoritative) and [ROADMAP.md](ROADMAP.md) before changing anything.
+**Status: early development (pre-alpha); Windows builds are released (0.0.8, 2026-12-03), macOS and Linux are frozen (B23). The ROADMAP.md progress table is the state of the work. Do only what the owner asks.** Read [PLAN.md](PLAN.md), the [decision log](docs/plan/00-decision-log.md) (authoritative) and [ROADMAP.md](ROADMAP.md) before changing anything.
 
 ## Ticking rule (ROADMAP.md)
 

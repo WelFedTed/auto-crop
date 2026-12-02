@@ -6,7 +6,7 @@ Auto Crop is a free, open-source desktop app for Windows, macOS and Linux. Drop 
 
 Everything runs locally: no account, no upload, no telemetry.
 
-> **Status: pre-alpha.** There is no release or download yet. A first, owner-directed slice of the desktop app can be built from source for testing (see [Try the early GUI](#try-the-early-gui)): it opens JPEG and PNG, finds the page with a classical detector, lets you adjust the crop, saves with a verified automatic backup, and restores originals. Most of the plan below is not built.
+> **Status: pre-alpha.** Early Windows builds are on the [Releases page](https://github.com/WelFedTed/auto-crop/releases) (currently 0.0.8; see [Install](#install)). They find the page with a classical detector, let you adjust the crop, save with a verified automatic backup and restore originals, and also work as a command-line tool; [CHANGELOG.md](CHANGELOG.md) says what each build does and does not do. Much of the plan below is not built. The app can also be built from source (see [Try the early GUI](#try-the-early-gui)).
 
 ## Try the early GUI
 
@@ -81,7 +81,7 @@ This project is planned and written with AI assistance (Claude). All output is r
 
 ## Contributing
 
-The project is in the planning stage and is not yet ready for code contributions. Feedback on the [plan](PLAN.md) is welcome through issues. When development starts, contributions will use the Developer Certificate of Origin (`git commit -s`); a full CONTRIBUTING guide will follow in milestone M0.
+The project is in early development and is not yet accepting code contributions. Feedback on the [plan](PLAN.md) is welcome through issues. Contributions will use the Developer Certificate of Origin (`git commit -s`); the rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 

@@ -1,8 +1,8 @@
 # Contributing to Auto Crop
 
-**Status: planning stage.** There is no source code yet and code contributions are not being accepted. Feedback on the plan is welcome through [issues](https://github.com/WelFedTed/auto-crop/issues) and [discussions](https://github.com/WelFedTed/auto-crop/discussions). Start with [PLAN.md](PLAN.md) and [ROADMAP.md](ROADMAP.md).
+**Status: early development.** Source code exists and early Windows builds are released, but code contributions are not being accepted yet. Feedback on the plan is welcome through [issues](https://github.com/WelFedTed/auto-crop/issues) and [discussions](https://github.com/WelFedTed/auto-crop/discussions). Start with [PLAN.md](PLAN.md) and [ROADMAP.md](ROADMAP.md).
 
-This file describes the rules that will apply once development starts.
+This file describes the rules that will apply once contributions are accepted.
 
 ## Ground rules
 
