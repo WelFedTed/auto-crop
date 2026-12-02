@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.0.8 (2026-12-03), Windows build
+
+An eighth early build, mostly security and packaging fixes on top of 0.0.7. It is still **not** the CLI-only
+v0.1.0 of [ROADMAP.md](ROADMAP.md) milestone M2, and the same limits as 0.0.7 apply (see its notes). Do not use
+it on irreplaceable files without a copy.
+
+This build was made on the owner's Windows PC, not in GitHub Actions (decision B24: the project no longer uses
+them). It is unsigned, has no build attestation, and **has not been tried on a PC without a developer setup.**
 
 ### Security
 
