@@ -1031,14 +1031,19 @@ fn finish_forward(store: &Store, j: &Journal, hook: &dyn FaultHook) -> Flow<Grou
 /// Undoes a group that did not reach the commit point: removes its temps and the outputs it
 /// placed (only files whose bytes match the journal), gives a replaced previous output its old
 /// bytes back, puts the scan back from the backup if it is missing, discards a backup this group
-/// made if the scan is intact, and removes the journal. Safe to run twice.
+/// made if the scan is intact, and removes the journal. Safe to run twice. If a temp cannot be
+/// removed (another program holds it) the journal stays, so the next start tries again.
 fn rollback(store: &Store, j: &Journal) -> Result<(), ErrKind> {
     if j.in_place {
         return rollback_in_place(store, j);
     }
     let mut failed = false;
     for o in &j.outputs {
-        let _ = remove_with_retry(Path::new(&o.temp));
+        // A temp that another program holds (a virus scanner, an indexer) is not forgotten: the
+        // journal stays, so the next start names it again. Without the journal nothing would.
+        if remove_with_retry(Path::new(&o.temp)).is_err() {
+            failed = true;
+        }
         let fin = Path::new(&o.final_path);
         if o.blake3.is_empty() || file_hash(fin).as_deref() != Some(o.blake3.as_str()) {
             // Never placed, or not ours. A kept copy of the previous output is redundant while
@@ -1170,7 +1175,8 @@ fn rollback_in_place(store: &Store, j: &Journal) -> Result<(), ErrKind> {
         let _ = fs::remove_file(journal_path(store, &j.id));
         return Ok(());
     };
-    let _ = remove_with_retry(Path::new(&o.temp));
+    // As in `rollback`: a temp that cannot be removed now keeps the journal for the next start.
+    let temp_stuck = remove_with_retry(Path::new(&o.temp)).is_err();
     let fin = Path::new(&o.final_path);
     let old = j.source.blake3.as_str();
     let replaces = o.replaces.as_ref();
@@ -1211,7 +1217,7 @@ fn rollback_in_place(store: &Store, j: &Journal) -> Result<(), ErrKind> {
             failed = !intact;
         }
     }
-    if failed {
+    if failed || temp_stuck {
         return Err(ErrKind::GroupCommitFailed);
     }
     if intact {

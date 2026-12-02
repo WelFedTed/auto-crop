@@ -893,6 +893,46 @@ fn recovery_in_the_same_process_does_not_touch_a_commit_that_is_still_running() 
     assert_eq!(fx.check("a running commit"), Which::New);
 }
 
+/// Another program (a virus scanner, an indexer) can hold a temp file for longer than the retries
+/// of a removal. Recovery then must not forget the temp: the journal stays, so the next start
+/// tries again, and once the file is free nothing is left over.
+#[cfg(windows)]
+#[test]
+fn a_temp_that_cannot_be_removed_keeps_the_journal_until_a_later_recovery() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let fx = Fx::new(Mode::Replace, 3);
+    let _ = fx.commit(&|s: &Step| {
+        if *s == Step::TempWritten(1) {
+            Fault::Crash
+        } else {
+            Fault::Pass
+        }
+    });
+    let temps = stray_temps(&fx.dir);
+    assert_eq!(temps.len(), 2, "two temps were written: {temps:?}");
+    // Held open with read and write sharing but not delete sharing.
+    let lock = fs::OpenOptions::new()
+        .read(true)
+        .share_mode(1 | 2)
+        .open(&temps[0])
+        .unwrap();
+    let report = recover(&fx.store, &NoFaults);
+    assert!(
+        report.rolled_back.is_empty() && report.left.len() == 1,
+        "the set cannot be fully taken back yet: {report:?}"
+    );
+    assert_eq!(pending_journals(&fx.store), 1, "the journal must stay");
+    assert!(fx.files_in_outputs_dir().is_empty());
+    assert_eq!(fs::read(&fx.src).unwrap(), fx.src_bytes);
+    drop(lock);
+    let report = recover(&fx.store, &NoFaults);
+    assert_eq!(report.rolled_back.len(), 1, "{report:?}");
+    assert!(stray_temps(&fx.dir).is_empty(), "nothing is left over");
+    assert_eq!(pending_journals(&fx.store), 0);
+    assert_eq!(fs::read(&fx.src).unwrap(), fx.src_bytes);
+    assert!(fx.store.list().is_empty(), "the unused backup is discarded");
+}
+
 #[test]
 fn a_scan_that_cannot_be_removed_keeps_the_set_and_says_so() {
     let fx = Fx::new(Mode::Replace, 3);

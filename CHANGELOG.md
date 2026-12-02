@@ -15,6 +15,10 @@
 
 - Windows: the Visual C++ runtime is now inside `auto-crop.exe`. **0.0.7** imports `msvcp140.dll`, so on a PC
   without the Microsoft Visual C++ Redistributable (x64) it is expected not to start (not tried on a clean PC).
+- Recovery after a crash or a failed save no longer forgets a leftover temporary file that another program
+  (a virus scanner, for example) is holding: the recovery record is kept until the file can be removed, so the
+  next start tries again. Before, the file stayed in your folder (`.autocrop-….tmp`) until a later clean-up
+  removed it; no original or output was ever at risk.
 - A damaged lossless WebP could panic debug builds of the WebP decoder (found by fuzzing; the released
   builds already reported such a file as damaged).
 
