@@ -2,7 +2,7 @@
 
 **The offline batch fixer for scans, receipts and photos.**
 
-Auto Crop is a free, open-source desktop app for Windows, macOS and Linux. Drop in images or a whole folder and it finds the page, receipt or photo, crops it, rotates it, removes skew and perspective distortion, and offers to whiten the paper and sharpen the text of black-and-white documents. It also converts formats, first of all HEIC/HEIF to JPG. Results land in a review grid where anything the app is unsure about comes first, and every change can be adjusted with large touch-friendly handles and undone.
+Auto Crop is an open-source desktop app for Windows, macOS and Linux. Drop in images or a whole folder and it finds the page, receipt or photo, crops it, rotates it, removes skew and perspective distortion, and offers to whiten the paper and sharpen the text of black-and-white documents. It also converts formats, first of all HEIC/HEIF to JPG. Results land in a review grid where anything the app is unsure about comes first, and every change can be adjusted with large touch-friendly handles and undone.
 
 Everything runs locally: no account, no upload, no telemetry.
 
