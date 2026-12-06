@@ -27,6 +27,9 @@ Copy-Item 'target\release\AutoCrop.exe' -Destination $exe
 $bytes = [System.Text.Encoding]::Latin1.GetString([System.IO.File]::ReadAllBytes($exe))
 foreach ($s in 'AUTOCROP_ESCAPE', 'AUTOCROP-FAULT:') { if ($bytes.Contains($s)) { throw "the executable contains $s" } }
 Write-Host 'no test hooks in the executable'
+# The smoke test below cannot show a missing runtime DLL (this PC has them all); the import table can.
+cargo xtask check-native --binary $exe
+if ($LASTEXITCODE -ne 0) { throw 'check-native --binary failed (see above)' }
 Copy-Item THIRD_PARTY_NOTICES.md -Destination (Join-Path $dist 'THIRD_PARTY_NOTICES.md')
 $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
 $notices = (Get-FileHash (Join-Path $dist 'THIRD_PARTY_NOTICES.md') -Algorithm SHA256).Hash.ToLower()

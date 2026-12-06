@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **A HEIC or AVIF file could keep the app busy for minutes.** A file whose `iloc` box declared many items
+  with up to 65535 extents each, all of zero size, made the header reader loop without ever reaching the end of
+  the file (77 ms for a 16 KB box, growing with its size). It runs before the sandboxed decoder is involved. Such
+  a box is now refused as damaged. (Found in a review of the decoder code; 0.0.8 and earlier are affected.)
+- **A TIFF could make the app allocate gigabytes.** A tag repeated in the first directory (up to 4096 times,
+  each pointing at the same 1 MiB) was copied every time, so a file of about 1.1 MB could ask for 4 GiB. A repeated
+  tag is now carried once (the first copy). (0.0.8 and earlier are affected.)
+- After a crash or a failed save, recovery no longer calls a set "taken back" while one of its outputs is held
+  open by another program and cannot be read: it keeps the backup and the recovery record and finishes at the next
+  start. Before, it could leave part of a set in the folder with no record of it. No original was at risk.
+
 ## 0.0.8 (2026-12-03), Windows build
 
 An eighth early build, mostly security and packaging fixes on top of 0.0.7. It is still **not** the CLI-only

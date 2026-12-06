@@ -79,7 +79,7 @@ The build writes `target\release\AutoCrop.exe`; releases call it `auto-crop.exe`
 pwsh -NoProfile -File packaging\package-windows.ps1
 ```
 
-It checks that the file holds no test-only hooks, writes `auto-crop.exe`, `THIRD_PARTY_NOTICES.md` and `SHA256SUMS` (LF line ends) to `target\package-local\<time>\dist` and runs the smoke test described below. In the first session the app stayed up in five of six starts; in one it exited with code 0 inside ten seconds. The cause was not found (a closed window would look like that), and the following starts passed.
+It checks that the file holds no test-only hooks, runs `check-native --binary` on it (no forbidden symbols, no decoder or Visual C++ runtime DLL imported), writes `auto-crop.exe`, `THIRD_PARTY_NOTICES.md` and `SHA256SUMS` (LF line ends) to `target\package-local\<time>\dist` and runs the smoke test described below. In the first session the app stayed up in five of six starts; in one it exited with code 0 inside ten seconds. The cause was not found (a closed window would look like that), and the following starts passed.
 
 On macOS and Linux (frozen, B23) the needs were `brew install cmake meson ninja` (plus `nasm` on Intel) with `MACOSX_DEPLOYMENT_TARGET=12.0`, and on Ubuntu 22.04 `nasm meson ninja-build cmake pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev`.
 
