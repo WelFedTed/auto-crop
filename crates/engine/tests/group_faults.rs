@@ -933,6 +933,57 @@ fn a_temp_that_cannot_be_removed_keeps_the_journal_until_a_later_recovery() {
     assert!(fx.store.list().is_empty(), "the unused backup is discarded");
 }
 
+/// An output that another program holds open exclusively cannot be read, so recovery cannot tell
+/// whether it is one of ours. It must not call the set taken back and drop the backup and the
+/// journal while that file stays: a later recovery has to finish the job.
+#[cfg(windows)]
+#[test]
+fn an_output_that_cannot_be_read_keeps_the_journal_until_a_later_recovery() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let fx = Fx::new(Mode::Replace, 3);
+    let _ = fx.commit(&|s: &Step| {
+        if *s == Step::AfterRename(0) {
+            Fault::Crash
+        } else {
+            Fault::Pass
+        }
+    });
+    let placed = fx.dir.join(name(1));
+    assert!(
+        placed.exists(),
+        "the first output was placed before the crash"
+    );
+    // One of the two remaining temps goes, so the set cannot be completed: recovery rolls back.
+    let temps = stray_temps(&fx.dir);
+    assert_eq!(temps.len(), 2, "{temps:?}");
+    fs::remove_file(&temps[0]).unwrap();
+    // No sharing at all: reading the placed output now fails with a sharing violation.
+    let lock = fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(&placed)
+        .unwrap();
+    let report = recover(&fx.store, &NoFaults);
+    assert!(
+        report.rolled_back.is_empty() && report.left.len() == 1,
+        "an output that cannot be read is not yet taken back: {report:?}"
+    );
+    assert_eq!(pending_journals(&fx.store), 1, "the journal must stay");
+    assert_eq!(fx.store.list().len(), 1, "the backup must stay");
+    assert_eq!(fs::read(&fx.src).unwrap(), fx.src_bytes);
+    drop(lock);
+    let report = recover(&fx.store, &NoFaults);
+    assert_eq!(report.rolled_back.len(), 1, "{report:?}");
+    assert!(
+        fx.files_in_outputs_dir().is_empty(),
+        "no partial set is left"
+    );
+    assert!(stray_temps(&fx.dir).is_empty());
+    assert_eq!(pending_journals(&fx.store), 0);
+    assert_eq!(fs::read(&fx.src).unwrap(), fx.src_bytes);
+    assert!(fx.store.list().is_empty(), "the unused backup is discarded");
+}
+
 #[test]
 fn a_scan_that_cannot_be_removed_keeps_the_set_and_says_so() {
     let fx = Fx::new(Mode::Replace, 3);

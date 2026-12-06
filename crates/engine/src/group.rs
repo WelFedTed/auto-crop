@@ -1045,7 +1045,15 @@ fn rollback(store: &Store, j: &Journal) -> Result<(), ErrKind> {
             failed = true;
         }
         let fin = Path::new(&o.final_path);
-        if o.blake3.is_empty() || file_hash(fin).as_deref() != Some(o.blake3.as_str()) {
+        let seen = hash_file(fin).map(|id| id.to_hex());
+        if !o.blake3.is_empty() && matches!(seen, Err(ErrKind::FileInUse)) {
+            // Held open by another program right now: whether it is ours cannot be told, so it is
+            // neither removed nor forgotten. The journal stays and the next start looks again.
+            failed = true;
+            continue;
+        }
+        if o.blake3.is_empty() || seen.as_ref().ok().map(String::as_str) != Some(o.blake3.as_str())
+        {
             // Never placed, or not ours. A kept copy of the previous output is redundant while
             // the previous output is still in place.
             if let Some(r) = &o.replaces
