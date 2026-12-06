@@ -698,6 +698,9 @@ fn iloc_lengths(w: &Walk<'_>, iloc: Bx, ids: &[u32]) -> Result<Vec<u64>, CodecEr
     if [off_sz, len_sz, base_sz, idx_sz].iter().any(|n| *n > 8) {
         return Err(corrupt("bad iloc field sizes"));
     }
+    // An extent of no bytes never moves `at`, so the extent count (up to 65535 per item) would not
+    // be bounded by the length of the file: refuse more than one such extent.
+    let extent_width = idx_sz + off_sz + len_sz;
     let (count, mut at) = if version < 2 {
         (
             w.u16(iloc.body + 6).map(u32::from).ok_or_else(bad)?,
@@ -724,6 +727,9 @@ fn iloc_lengths(w: &Walk<'_>, iloc: Bx, ids: &[u32]) -> Result<Vec<u64>, CodecEr
         at += 2 + base_sz; // data reference index, base offset
         let extents = w.u16(at).ok_or_else(bad)?;
         at += 2;
+        if extents > 1 && extent_width == 0 {
+            return Err(corrupt("iloc extents without any size field"));
+        }
         let mut total = 0u64;
         for _ in 0..extents {
             at += idx_sz + off_sz;
@@ -814,6 +820,7 @@ fn iloc_extents(w: &Walk<'_>, iloc: Bx, id: u32) -> Option<Vec<(u64, u64)>> {
     if [off_sz, len_sz, base_sz, idx_sz].iter().any(|n| *n > 8) {
         return None;
     }
+    let extent_width = idx_sz + off_sz + len_sz; // see `iloc_lengths`
     let (count, mut at) = if version < 2 {
         (w.u16(iloc.body + 6).map(u32::from)?, iloc.body + 8)
     } else {
@@ -841,6 +848,9 @@ fn iloc_extents(w: &Walk<'_>, iloc: Bx, id: u32) -> Option<Vec<(u64, u64)>> {
         at += base_sz;
         let n = w.u16(at)?;
         at += 2;
+        if n > 1 && extent_width == 0 {
+            return None;
+        }
         let mut out = Vec::new();
         for _ in 0..n {
             at += idx_sz;
@@ -932,6 +942,55 @@ fn parse_sequence_only(w: &mut Walk<'_>, moov: Bx, format: Format) -> Result<Hea
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An `iloc` box (version 1) whose field sizes are all zero, so an extent takes no bytes, and
+    /// whose `items` items each claim 65535 extents.
+    fn zero_width_iloc(items: u16) -> Vec<u8> {
+        let mut b = vec![1, 0, 0, 0, 0x00, 0x00];
+        b.extend_from_slice(&items.to_be_bytes());
+        for id in 0..items {
+            b.extend_from_slice(&id.to_be_bytes()); // item id
+            b.extend_from_slice(&[0, 0]); // construction method
+            b.extend_from_slice(&[0, 0]); // data reference index
+            b.extend_from_slice(&0xFFFFu16.to_be_bytes()); // extent count
+        }
+        b
+    }
+
+    #[test]
+    fn an_iloc_of_zero_width_extents_is_cheap_to_walk_or_refused() {
+        let b = zero_width_iloc(2000);
+        let w = Walk { b: &b, boxes: 0 };
+        let iloc = Bx {
+            typ: *b"iloc",
+            body: 0,
+            end: b.len(),
+        };
+        let t = std::time::Instant::now();
+        let lengths = iloc_lengths(&w, iloc, &[1]);
+        let extents = iloc_extents(&w, iloc, 1);
+        let took = t.elapsed();
+        // Before the fix a box of this size took about 80 ms in a release build, and the time grew
+        // with the size of the box: a few megabytes kept the reading thread busy for minutes.
+        assert!(lengths.is_err(), "extents without a size field are refused");
+        assert!(extents.is_none());
+        assert!(
+            took < std::time::Duration::from_millis(50),
+            "a {}-byte iloc took {took:?}",
+            b.len()
+        );
+        // One extent without a size field is legitimate (it runs to the end of the data).
+        let mut one = zero_width_iloc(1);
+        let n = one.len();
+        one[n - 2..].copy_from_slice(&1u16.to_be_bytes());
+        let w1 = Walk { b: &one, boxes: 0 };
+        let iloc1 = Bx {
+            typ: *b"iloc",
+            body: 0,
+            end: one.len(),
+        };
+        assert_eq!(iloc_lengths(&w1, iloc1, &[0]).unwrap(), vec![0]);
+    }
 
     #[test]
     fn dihedral_composition_matches_the_exif_table() {

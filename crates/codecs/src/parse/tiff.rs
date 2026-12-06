@@ -352,8 +352,12 @@ pub(crate) fn read_meta(b: &[u8]) -> Option<TiffMeta> {
                     _ => e.ty == 2,
                 };
                 let total = type_size(e.ty).map(|s| s.saturating_mul(e.count));
+                // A tag appears once in a directory; a repeat is hostile or damaged, and copying
+                // every repeat (up to 4096 of 1 MiB, all pointing at the same bytes) would turn a
+                // file of about a megabyte into gigabytes. The first copy is kept.
                 if type_ok
                     && total.is_some_and(|n| n > 0 && n <= MAX_CARRIED)
+                    && !m.carried.iter().any(|c| c.tag == tag)
                     && let Some(r) = t.data_range(&e)
                 {
                     m.carried.push(RawTag {
@@ -376,4 +380,45 @@ pub(crate) fn read_meta(b: &[u8]) -> Option<TiffMeta> {
     };
     m.dpi = xres.and_then(per_inch).zip(yres.and_then(per_inch));
     Some(m)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A little-endian TIFF whose first directory has `entries` entries, all ImageDescription
+    /// (270, ASCII) of `len` bytes, all pointing at the same `len` bytes at the end of the file.
+    fn repeated_description(entries: u16, len: u32) -> Vec<u8> {
+        let data_at = 8 + 2 + u32::from(entries) * 12 + 4;
+        let mut b = b"II*\0".to_vec();
+        b.extend_from_slice(&8u32.to_le_bytes());
+        b.extend_from_slice(&entries.to_le_bytes());
+        for _ in 0..entries {
+            b.extend_from_slice(&270u16.to_le_bytes());
+            b.extend_from_slice(&2u16.to_le_bytes());
+            b.extend_from_slice(&len.to_le_bytes());
+            b.extend_from_slice(&data_at.to_le_bytes());
+        }
+        b.extend_from_slice(&0u32.to_le_bytes()); // no next directory
+        b.resize(b.len() + len as usize, b'x');
+        b
+    }
+
+    #[test]
+    fn a_tag_repeated_in_the_directory_is_carried_once() {
+        // 64 entries at 1 MiB is a scale model of the worst case: 4096 entries of 1 MiB, all
+        // pointing at the same bytes of a file of about 1.1 MB, would be copied into 4 GiB.
+        let b = repeated_description(64, 1 << 20);
+        let m = read_meta(&b).expect("a TIFF");
+        assert_eq!(
+            m.carried.len(),
+            1,
+            "the first copy of a tag is the one kept"
+        );
+        assert_eq!(m.carried[0].tag, 270);
+        assert_eq!(m.carried[0].data.len(), 1 << 20);
+        // Distinct tags are all carried, as before.
+        let one = repeated_description(1, 10);
+        assert_eq!(read_meta(&one).unwrap().carried.len(), 1);
+    }
 }
