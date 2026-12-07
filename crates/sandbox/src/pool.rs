@@ -604,12 +604,7 @@ impl WorkerPool {
 
     /// Waits for a slot: admission of `weight` bytes and a worker (idle, or room to start one).
     /// Returns the worker, or `None` when a new one must be started (its slot is counted).
-    fn acquire(
-        &self,
-        weight: u64,
-        capacity_pixels: u64,
-        deadline: Instant,
-    ) -> Result<Option<Worker>, CodecError> {
+    fn acquire(&self, weight: u64, capacity_pixels: u64) -> Result<Option<Worker>, CodecError> {
         let cfg = &self.inner.cfg;
         let mut g = self.inner.state.lock().map_err(|_| poisoned())?;
         loop {
@@ -620,9 +615,6 @@ impl WorkerPool {
             }
             if cancelled() {
                 return Err(CodecError::Cancelled);
-            }
-            if Instant::now() >= deadline {
-                return Err(CodecError::DecodeTimeout);
             }
             // A job heavier than the whole cap is admitted alone, so it cannot starve.
             let admitted = g.inflight == 0 || g.inflight + weight <= cfg.inflight_cap;
@@ -678,12 +670,12 @@ impl WorkerPool {
             || cfg.timeout_base + cfg.timeout_per_mp * u32::try_from(mp).unwrap_or(u32::MAX),
             Duration::from_millis,
         );
-        let started = Instant::now();
-        let deadline = started + wall;
         let weight = shm_len + bytes.len() as u64;
         let capacity = limits.max_pixels.max(cfg.capacity_pixels);
 
-        let mut worker = match self.acquire(weight, capacity, deadline) {
+        // The wait for a turn has no limit of its own: every job ahead has one, and cancelling
+        // still works.
+        let mut worker = match self.acquire(weight, capacity) {
             Ok(Some(w)) => w,
             Ok(None) => match self.start(capacity) {
                 Ok(w) => w,
@@ -700,6 +692,8 @@ impl WorkerPool {
         };
 
         let id = self.inner.next_job.fetch_add(1, Ordering::Relaxed);
+        // The time allowance is for the decode: it starts once there is a worker to do it.
+        let deadline = Instant::now() + wall;
         let result = self.run(
             &mut worker,
             id,
@@ -784,7 +778,7 @@ impl WorkerPool {
         let proc = proc.clone();
         let outcome: Result<Reply, (CodecError, bool)> = std::thread::scope(|scope| {
             let writer = scope.spawn(|| proto::write_frame(stdin, Kind::Job, &head, bytes));
-            let outcome = loop {
+            let mut outcome = loop {
                 if cancelled() {
                     proc.kill();
                     self.with_status(|s| s.cancelled += 1);
@@ -840,6 +834,18 @@ impl WorkerPool {
                     }
                 }
             };
+            // A reply before the job was read (only a broken or taken-over worker does that)
+            // must not leave this thread in the write to it for ever.
+            while outcome.is_ok() && !writer.is_finished() {
+                if cancelled() || Instant::now() >= deadline {
+                    outcome = Err((
+                        CodecError::WorkerCrashed("replied without reading its job".into()),
+                        false,
+                    ));
+                } else {
+                    std::thread::sleep(Duration::from_millis(1));
+                }
+            }
             if outcome.is_err() {
                 // Unblocks a writer stuck on a full pipe.
                 proc.kill();
@@ -998,6 +1004,111 @@ fn intern_notice(code: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[derive(Default)]
+    struct FakeProc(std::sync::atomic::AtomicBool);
+
+    impl Proc for FakeProc {
+        fn pid(&self) -> u32 {
+            0
+        }
+        fn kill(&self) {
+            self.0.store(true, Ordering::SeqCst);
+        }
+        fn try_wait(&self) -> Option<Exit> {
+            None
+        }
+        fn wait_timeout(&self, _: Duration) -> Option<Exit> {
+            None
+        }
+        fn resident_bytes(&self) -> Option<u64> {
+            None
+        }
+    }
+
+    /// A pipe nobody reads: it gives up when the process is killed (or, so that a broken pool
+    /// fails this test instead of hanging it, after twenty seconds).
+    struct UnreadPipe(Arc<FakeProc>);
+
+    impl Write for UnreadPipe {
+        fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+            let t0 = Instant::now();
+            while !self.0.0.load(Ordering::SeqCst) && t0.elapsed() < Duration::from_secs(20) {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            Err(std::io::ErrorKind::BrokenPipe.into())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    struct NoShm;
+
+    impl Shm for NoShm {
+        fn prepare(&mut self, _: u64, _: &dyn Proc) -> std::io::Result<u64> {
+            Ok(0)
+        }
+        fn take(&mut self, _: usize) -> std::io::Result<Vec<u8>> {
+            Err(std::io::ErrorKind::Unsupported.into())
+        }
+        fn release(&mut self) {}
+    }
+
+    /// A taken-over worker can answer without reading its job. The pool must not then sit in the
+    /// write to it for ever.
+    #[test]
+    fn a_reply_from_a_worker_that_never_read_the_job_does_not_hang_the_pool() {
+        let pool = WorkerPool::new(PoolConfig::new("no-such-worker".into()));
+        let proc = Arc::new(FakeProc::default());
+        let (tx, rx) = std::sync::mpsc::channel();
+        let reply = Reply::Err(proto::ErrReply {
+            job_id: 7,
+            code: 1,
+            a: 0,
+            b: 0,
+            text: String::new(),
+        });
+        tx.send(Event::Frame(Kind::Result, reply.encode())).unwrap();
+        let mut worker = Worker {
+            proc: proc.clone(),
+            stdin: Box::new(UnreadPipe(proc.clone())),
+            rx,
+            shm: Box::new(NoShm),
+            hello: Hello {
+                pid: 0,
+                level: String::new(),
+                probes: String::new(),
+                libheif: String::new(),
+                hevc: false,
+                av1: false,
+            },
+            escape: None,
+            stderr: Arc::default(),
+            result_cap: Arc::default(),
+            capacity_pixels: 1,
+            jobs: 0,
+        };
+        let wall = Duration::from_secs(1);
+        let t0 = Instant::now();
+        let got = pool.run(
+            &mut worker,
+            7,
+            b"job",
+            &DecodeLimits::default(),
+            true,
+            false,
+            3,
+            t0 + wall,
+            wall,
+        );
+        assert!(t0.elapsed() < Duration::from_secs(10), "{:?}", t0.elapsed());
+        match got {
+            Err((CodecError::WorkerCrashed(_), false)) => {}
+            other => panic!("{:?}", other.map(|_| "decoded")),
+        }
+        assert!(proc.0.load(Ordering::SeqCst), "the worker was ended");
+    }
 
     #[test]
     fn tiers_follow_the_reported_level() {

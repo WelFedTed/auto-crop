@@ -329,6 +329,31 @@ mod faults {
         );
     }
 
+    /// A file that waits its turn behind slow ones has not started decoding: the wait must not
+    /// use up its time allowance.
+    #[test]
+    fn waiting_for_a_busy_pool_does_not_count_against_a_decode() {
+        let mut cfg = test_config();
+        cfg.workers = 1;
+        let pool = WorkerPool::new(cfg);
+        let good = fixtures::png_rgb(16, 16);
+        assert!(
+            pool.decode(&good, &DecodeLimits::default(), true, false)
+                .is_ok()
+        );
+        let limit = |ms| DecodeLimits {
+            max_decode_ms: Some(ms),
+            ..DecodeLimits::default()
+        };
+        std::thread::scope(|s| {
+            let slow = s.spawn(|| pool.decode(&with_fault("hang"), &limit(5000), true, false));
+            std::thread::sleep(Duration::from_millis(500));
+            let queued = pool.decode(&good, &limit(2000), true, false);
+            assert!(queued.is_ok(), "{:?}", queued.err());
+            assert_eq!(crashed(slow.join().unwrap()), CodecError::DecodeTimeout);
+        });
+    }
+
     #[test]
     fn running_out_of_memory_is_a_memory_limit_error_and_the_app_goes_on() {
         let mut cfg = test_config();

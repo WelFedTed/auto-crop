@@ -9,6 +9,10 @@
   remove the others and put the scan back. (0.0.9 and earlier are affected.)
 - When recovery puts an original or an earlier output back, the file is now flushed to disk and verified before
   the copy it came from is discarded, so a power cut at that moment cannot leave an empty file.
+- A HEIC or AVIF file waiting its turn behind slow ones could be reported as taking too long without having been
+  decoded at all. The time allowance now starts when a decoder takes the file.
+- A decoder process that answered without reading its file (only a broken or taken-over one would) could leave the
+  app waiting on it for ever. It is now ended at the deadline.
 
 ## 0.0.9 (2026-12-07), Windows build
 
