@@ -910,6 +910,61 @@ fn a_second_recovery_while_one_is_running_leaves_everything_alone() {
     assert_eq!(fx.check("after the lock was released"), Which::New);
 }
 
+/// A finished save whose journal another program holds past the retries must never be taken back
+/// later, not even after the user has deleted one of its files.
+#[cfg(windows)]
+#[test]
+fn a_finished_save_whose_journal_is_held_is_never_taken_back() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let fx = Fx::new(Mode::Replace, 3);
+    let groups = fx.store.groups_dir();
+    let held = RefCell::new(None);
+    let saved = fx
+        .commit(&|s: &Step| {
+            if *s == Step::ManifestSaved {
+                let journal = std::fs::read_dir(&groups)
+                    .unwrap()
+                    .flatten()
+                    .map(|e| e.path())
+                    .find(|p| p.extension().is_some_and(|x| x == "json"))
+                    .unwrap();
+                // Shared for reading only: it cannot be removed or replaced.
+                *held.borrow_mut() = Some(
+                    std::fs::OpenOptions::new()
+                        .read(true)
+                        .share_mode(1)
+                        .open(journal)
+                        .unwrap(),
+                );
+            }
+            Fault::Pass
+        })
+        .unwrap();
+    assert_eq!(saved.outputs.len(), 3);
+    drop(held.into_inner().expect("the hook ran"));
+    std::fs::remove_file(&saved.outputs[0].path).unwrap(); // the user's own doing
+    let left = fx.files_in_outputs_dir();
+    let report = recover(&fx.store, &NoFaults);
+    assert!(report.rolled_back.is_empty(), "{report:?}");
+    assert_eq!(
+        fx.files_in_outputs_dir(),
+        left,
+        "nothing taken back or restored"
+    );
+    assert_eq!(
+        std::fs::read_dir(&groups)
+            .unwrap()
+            .flatten()
+            .filter(|e| {
+                e.path()
+                    .extension()
+                    .is_some_and(|x| x == "json" || x == "done")
+            })
+            .count(),
+        0
+    );
+}
+
 #[test]
 fn recovery_in_the_same_process_does_not_touch_a_commit_that_is_still_running() {
     // A second engine starting up inside the commit's own process (here: a hook that runs

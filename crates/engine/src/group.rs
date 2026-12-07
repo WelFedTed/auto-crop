@@ -300,6 +300,24 @@ fn journal_path(store: &Store, id: &str) -> PathBuf {
     store.groups_dir().join(format!("{id}.json"))
 }
 
+/// Says that a journal's work is over although the journal itself could not be removed.
+fn done_marker(store: &Store, id: &str) -> PathBuf {
+    store.groups_dir().join(format!("{id}.done"))
+}
+
+/// Removes the journal of a commit (or rollback) with nothing left to do. If another program holds
+/// it past the retries, a marker file is made beside it (a new file can still be created): recovery
+/// then only removes the two, and never takes a finished save back, which it otherwise would if the
+/// user had deleted one of its files in between.
+fn retire_journal(store: &Store, id: &str) {
+    if remove_with_retry(&journal_path(store, id)).is_err()
+        && let Ok(f) = fs::File::create(done_marker(store, id))
+    {
+        let _ = f.sync_all();
+    }
+    sync_dir(&store.groups_dir());
+}
+
 fn sync_dir(dir: &Path) {
     #[cfg(unix)]
     if let Ok(f) = fs::File::open(dir) {
@@ -1013,8 +1031,7 @@ fn finish_forward(store: &Store, j: &Journal, hook: &dyn FaultHook) -> Flow<Grou
         let _ = remove_with_retry(Path::new(&o.temp));
     }
     if !journal_pending {
-        let _ = fs::remove_file(journal_path(store, &j.id));
-        sync_dir(&store.groups_dir());
+        retire_journal(store, &j.id);
         fp_post(hook, Step::JournalRemoved)?;
     }
     Ok(GroupSaved {
@@ -1080,13 +1097,16 @@ fn rollback(store: &Store, j: &Journal) -> Result<(), ErrKind> {
                     continue;
                 }
                 let tmp = fin.with_file_name(format!(".autocrop-{}.tmp", new_id()));
-                let restored = fs::copy(stored, &tmp)
-                    .map_err(|e| ErrKind::from_io(&e))
-                    .and_then(|_| swap(&tmp, fin));
+                // Flushed and verified before the kept copy is removed.
+                let restored = copy_verified(stored, &tmp, &r.old_blake3, mtime_of(stored))
+                    .and_then(|()| swap(&tmp, fin));
                 if restored.is_err() {
                     let _ = fs::remove_file(&tmp);
                     failed = true;
                 } else {
+                    if let Some(dir) = fin.parent() {
+                        sync_dir(dir);
+                    }
                     let _ = fs::remove_file(stored);
                 }
             }
@@ -1120,10 +1140,13 @@ fn rollback(store: &Store, j: &Journal) -> Result<(), ErrKind> {
             && file_hash(&orig).as_deref() == Some(j.source.blake3.as_str())
         {
             let tmp = src.with_file_name(format!(".autocrop-{}.tmp", new_id()));
-            if fs::copy(&orig, &tmp).is_ok()
-                && file_hash(&tmp).as_deref() == Some(j.source.blake3.as_str())
+            // Flushed to disk before the backup it came from can be discarded below.
+            if copy_verified(&orig, &tmp, &j.source.blake3, j.source.mtime_ms).is_ok()
                 && link_no_clobber(&tmp, src).is_ok()
             {
+                if let Some(dir) = src.parent() {
+                    sync_dir(dir);
+                }
                 source_ok = true;
             } else {
                 let _ = fs::remove_file(&tmp);
@@ -1143,9 +1166,16 @@ fn rollback(store: &Store, j: &Journal) -> Result<(), ErrKind> {
     {
         store.remove_unused(id);
     }
-    let _ = fs::remove_file(journal_path(store, &j.id));
-    sync_dir(&store.groups_dir());
+    retire_journal(store, &j.id);
     Ok(())
+}
+
+/// A file's modification time in milliseconds since the epoch (0 if it cannot be read).
+fn mtime_of(p: &Path) -> i64 {
+    fs::metadata(p)
+        .and_then(|m| m.modified())
+        .map(unix_ms)
+        .unwrap_or(0)
 }
 
 /// Copies `from` to `to` (which must not exist), sets the mtime, makes it durable and checks the
@@ -1180,7 +1210,7 @@ fn copy_verified(from: &Path, to: &Path, hash: &str, mtime_ms: i64) -> Result<()
 /// the next start tries again; nothing is lost either way.
 fn rollback_in_place(store: &Store, j: &Journal) -> Result<(), ErrKind> {
     let Some(o) = j.outputs.first() else {
-        let _ = fs::remove_file(journal_path(store, &j.id));
+        retire_journal(store, &j.id);
         return Ok(());
     };
     // As in `rollback`: a temp that cannot be removed now keeps the journal for the next start.
@@ -1249,8 +1279,7 @@ fn rollback_in_place(store: &Store, j: &Journal) -> Result<(), ErrKind> {
             store.remove_unused(id);
         }
     }
-    let _ = fs::remove_file(journal_path(store, &j.id));
-    sync_dir(&store.groups_dir());
+    retire_journal(store, &j.id);
     Ok(())
 }
 
@@ -1332,6 +1361,16 @@ pub fn recover(store: &Store, hook: &dyn FaultHook) -> RecoveryReport {
         .collect();
     files.sort();
     for path in files {
+        // Marked as finished: only the files are left to remove.
+        let marker = path.with_extension("done");
+        if exists(&marker) {
+            if remove_with_retry(&path).is_ok() {
+                let _ = fs::remove_file(&marker);
+            } else {
+                report.left.push(path.to_string_lossy().into_owned());
+            }
+            continue;
+        }
         let Some(j) = read_journal(&path) else {
             report.left.push(path.to_string_lossy().into_owned());
             continue;
@@ -1440,7 +1479,10 @@ pub fn pending_journals(store: &Store) -> usize {
         .into_iter()
         .flatten()
         .flatten()
-        .filter(|e| e.path().extension().is_some_and(|x| x == "json"))
+        .map(|e| e.path())
+        .filter(|p| {
+            p.extension().is_some_and(|x| x == "json") && !exists(&p.with_extension("done"))
+        })
         .count()
 }
 

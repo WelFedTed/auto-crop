@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A finished save is no longer taken back at the next start when another program held its recovery record at the
+  moment it should have been removed. Before, deleting one of the saved files in between could make recovery
+  remove the others and put the scan back. (0.0.9 and earlier are affected.)
+- When recovery puts an original or an earlier output back, the file is now flushed to disk and verified before
+  the copy it came from is discarded, so a power cut at that moment cannot leave an empty file.
+
 ## 0.0.9 (2026-12-07), Windows build
 
 A ninth early build: fixes from a review of the file-reading and recovery code. The same limits as 0.0.8 apply
