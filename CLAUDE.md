@@ -2,7 +2,7 @@
 
 Auto Crop is a free, open-source (MIT OR Apache-2.0) cross-platform desktop app that automatically crops, rotates, deskews and perspective-corrects images, enhances black-and-white document scans and receipts, and converts formats (especially HEIC to JPG). Rust core, Tauri 2.x + Svelte 5 UI.
 
-**Status: early development (pre-alpha).** The Rust workspace, the desktop app and the CLI exist, and Windows builds are released (0.0.8, 2026-12-03; macOS and Linux are frozen, B23). The ROADMAP.md progress table is the state of the work. Do only what the owner asks; ROADMAP item P.05 (owner review of the plan) is still open.
+**Status: early development (pre-alpha).** The Rust workspace, the desktop app and the CLI exist, and Windows builds are released (0.0.9, 2026-12-07; macOS and Linux are frozen, B23). The ROADMAP.md progress table is the state of the work. Do only what the owner asks; ROADMAP item P.05 (owner review of the plan) is still open.
 
 ## Source-of-truth documents
 

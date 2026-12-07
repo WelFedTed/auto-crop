@@ -1254,6 +1254,24 @@ fn rollback_in_place(store: &Store, j: &Journal) -> Result<(), ErrKind> {
     Ok(())
 }
 
+/// The file whose operating-system lock makes recovery one-at-a-time (not a journal: it does not
+/// end in `.json`).
+const RECOVERY_LOCK: &str = "recover.lock";
+
+/// The ids of the journals in `dir` (their file names), for a report that did not look inside.
+fn journal_ids(dir: &Path) -> Vec<String> {
+    let mut ids: Vec<String> = fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "json"))
+        .filter_map(|p| p.file_stem().map(|s| s.to_string_lossy().into_owned()))
+        .collect();
+    ids.sort();
+    ids
+}
+
 /// What start-up recovery did.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RecoveryReport {
@@ -1271,6 +1289,40 @@ pub struct RecoveryReport {
 /// they roll back to the scan and its backup, so a partial set is never left.
 pub fn recover(store: &Store, hook: &dyn FaultHook) -> RecoveryReport {
     let mut report = RecoveryReport::default();
+    // One recovery at a time per store: two programs starting after a crash (the app and the
+    // command line, say) must not both roll the same journal, because one could delete the
+    // outputs the other just restored. The lock is the operating system's, so it is released
+    // when its holder dies, however it dies, and no stale lock file can block recovery for good.
+    let dir = store.groups_dir();
+    if !dir.is_dir() {
+        return report;
+    }
+    let lock = match fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(dir.join(RECOVERY_LOCK))
+    {
+        Ok(f) => f,
+        Err(_) => {
+            // Cannot take the lock (a read-only store, say): recover nothing rather than race.
+            report.left = journal_ids(&dir);
+            return report;
+        }
+    };
+    match lock.try_lock() {
+        Ok(()) => {}
+        Err(fs::TryLockError::WouldBlock) => {
+            // Another recovery is running; whatever it does not finish is the next start's.
+            report.busy = journal_ids(&dir);
+            return report;
+        }
+        Err(fs::TryLockError::Error(_)) => {
+            report.left = journal_ids(&dir);
+            return report;
+        }
+    }
+    // Held until `lock` drops at the end of the function.
     let mut files: Vec<PathBuf> = fs::read_dir(store.groups_dir())
         .into_iter()
         .flatten()
@@ -1287,7 +1339,13 @@ pub fn recover(store: &Store, hook: &dyn FaultHook) -> RecoveryReport {
         // A commit that is running right now is not ours to recover.
         let busy = match &j.owner {
             Some(o) if o.pid == std::process::id() => is_active_here(&j.id),
-            Some(o) => process_started(o.pid) == Some(o.started),
+            // A start time of 0 means the owner could not read its own; then any live process
+            // with that pid counts as the owner (better to leave a journal for the next start
+            // than to roll back a commit that is still running).
+            Some(o) => match process_started(o.pid) {
+                Some(s) => s == o.started || o.started == 0,
+                None => false,
+            },
             None => false,
         };
         if busy {

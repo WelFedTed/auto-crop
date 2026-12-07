@@ -873,6 +873,43 @@ fn recovery_leaves_the_journal_of_a_commit_running_in_another_process_alone() {
     assert_eq!(fx.check("after the owner died"), Which::New);
 }
 
+/// Two programs starting after a crash must not both roll the same journal (one could delete the
+/// outputs the other restored). Recovery holds an operating-system lock; a second one finds it
+/// taken, touches nothing, and reports the journal as busy.
+#[test]
+fn a_second_recovery_while_one_is_running_leaves_everything_alone() {
+    let fx = Fx::new(Mode::Replace, 3);
+    let _ = fx.commit(&|s: &Step| {
+        if *s == Step::AfterRename(1) {
+            Fault::Crash
+        } else {
+            Fault::Pass
+        }
+    });
+    let groups = fx.store.groups_dir();
+    let lock = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(groups.join("recover.lock"))
+        .unwrap();
+    lock.lock().unwrap(); // "the other program" is recovering right now
+    let before = fx.files_in_outputs_dir();
+    let report = recover(&fx.store, &NoFaults);
+    assert_eq!(report.busy.len(), 1, "{report:?}");
+    assert!(report.rolled_forward.is_empty() && report.rolled_back.is_empty());
+    assert_eq!(fx.files_in_outputs_dir(), before, "nothing was touched");
+    // When the other recovery is over (or its program died) the next start finishes the job.
+    drop(lock);
+    let report = recover(&fx.store, &NoFaults);
+    assert_eq!(
+        report.rolled_forward.len() + report.rolled_back.len(),
+        1,
+        "{report:?}"
+    );
+    assert_eq!(fx.check("after the lock was released"), Which::New);
+}
+
 #[test]
 fn recovery_in_the_same_process_does_not_touch_a_commit_that_is_still_running() {
     // A second engine starting up inside the commit's own process (here: a hook that runs

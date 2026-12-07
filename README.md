@@ -59,7 +59,7 @@ With no output option `process` **overwrites your files**, after saving a verifi
 
 ## Install
 
-Version 0.0.8 is on the [Releases page](https://github.com/WelFedTed/auto-crop/releases). **Windows 10/11 x64 is the only supported platform for now** (macOS and Linux are frozen until the app is otherwise finished, decision B23). The release is **one file**: no archive to unzip and no installer. Check the download against `SHA256SUMS`.
+Version 0.0.9 is on the [Releases page](https://github.com/WelFedTed/auto-crop/releases). **Windows 10/11 x64 is the only supported platform for now** (macOS and Linux are frozen until the app is otherwise finished, decision B23). The release is **one file**: no archive to unzip and no installer. Check the download against `SHA256SUMS`.
 
 - **Windows 10/11 x64:** download `auto-crop.exe` and run it. It needs the Microsoft Edge WebView2 runtime (part of Windows 11 and current Windows 10). The Visual C++ runtime is inside the file since 0.0.8 (not yet tried on a PC without a developer setup); **0.0.7 and earlier** need the [Microsoft Visual C++ Redistributable (x64)](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist), and without it Windows is expected to report that `MSVCP140.dll` is missing.
 

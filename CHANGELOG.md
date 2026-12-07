@@ -1,8 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.0.9 (2026-12-07), Windows build
+
+A ninth early build: fixes from a review of the file-reading and recovery code. The same limits as 0.0.8 apply
+(see its notes), and it is built the same way: on the owner's Windows PC, unsigned, **not tried on a PC without a
+developer setup.** Do not use it on irreplaceable files without a copy.
 
 ### Fixed
+
+- **Two programs recovering after a crash could undo each other.** Recovery of an interrupted save had no lock,
+  so the app and the command line starting together could both take the same save back, and one could delete the
+  files the other had just restored. Recovery now holds an operating-system lock (released if the program dies);
+  a second one touches nothing and leaves the save for the next start. A commit whose owner could not read its
+  own start time is also treated as still running while that process exists. (Found by reading the code, then
+  checked with a test; 0.0.8 and earlier are affected.)
 
 - **A HEIC or AVIF file could keep the app busy for minutes.** A file whose `iloc` box declared many items
   with up to 65535 extents each, all of zero size, made the header reader loop without ever reaching the end of
