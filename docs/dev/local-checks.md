@@ -39,11 +39,11 @@ cargo about generate about.hbs -o THIRD_PARTY_NOTICES.md
 
 ### Seen to fail now and then
 
-Both are in the release-mode engine run. A rerun that passes does not explain them.
+Both are in the release-mode engine run. A rerun that passes does not explain a failure; record the cause here when it is found.
 
 | Test | Seen |
 |---|---|
-| `group_faults::killing_the_process_at_every_step_never_leaves_a_partial_set` | Once on 2026-12-01: a temporary file was still there after recovery, for a kill at `TempWritten(2)` (the check for a partial set had passed). Then it passed in 5 more full release runs and 40 runs alone. **Probable cause, found on 2026-12-03:** another program (a virus scanner, an indexer) held the temp for longer than the 1.3 s of retries, and rollback then deleted the journal anyway, so nothing named the temp any more. The test `a_temp_that_cannot_be_removed_keeps_the_journal_until_a_later_recovery` holds a temp that way and reproduced exactly this; rollback now keeps the journal until the temp can be removed. Not proven to be what happened that one time (nothing recorded what held the file); if the test fails again, look at who held the file |
+| `group_faults::killing_the_process_at_every_step_never_leaves_a_partial_set` and its twin in `single_faults` | A temp or a journal still there after recovery: once on 2026-12-01, then three times in 12 full release runs on 2026-12-07. **Cause, found on 2026-12-07:** Windows can list an exited process for a moment, with its old start time, so recovery run straight after the kill took the dead child for a live owner and left its journal (the report said `busy`; 2 s later the process was gone). The tests now wait until the child has left the process list. In the app the same moment only puts that recovery off to the next start; nothing is lost. A held temp (found on 2026-12-03, since fixed) was an earlier guess |
 | `pdf_assembly::two_hundred_encoded_pages_assemble_flat_and_verify_within_the_bar` | Once on 2026-12-01: the structure check took 54.6 ms against a 50 ms bar |
 
 ## Desktop app and UI

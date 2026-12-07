@@ -773,6 +773,28 @@ fn child_fixture(root: &Path, kind: &str) -> Fx {
     }
 }
 
+/// Runs a child to its end and waits until it has also left the process list. Windows can list an
+/// exited process for a moment, and a recovery run in that moment leaves its journal alone as a
+/// live owner's (the next start finishes it).
+fn run_until_gone(cmd: &mut std::process::Command) -> std::process::Output {
+    use std::process::Stdio;
+    let child = cmd
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let pid = child.id();
+    let out = child.wait_with_output().unwrap();
+    for _ in 0..400 {
+        if auto_crop_engine::group::process_started(pid).is_none() {
+            return out;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+    panic!("the child {pid} is still listed after ten seconds");
+}
+
 #[test]
 fn killing_the_process_at_every_step_never_loses_the_original_or_leaves_a_partial_file() {
     let exe = std::env::current_exe().unwrap();
@@ -794,13 +816,13 @@ fn killing_the_process_at_every_step_never_loses_the_original_or_leaves_a_partia
             if let Some(id) = &fx.backup_id {
                 fs::write(root.join("backup_id"), id).unwrap();
             }
-            let out = std::process::Command::new(&exe)
-                .args(["--exact", "child_single", "--nocapture", "--test-threads=1"])
-                .env("AC_SINGLE_ROOT", &root)
-                .env("AC_SINGLE_STEP", &step)
-                .env("AC_SINGLE_KIND", kind)
-                .output()
-                .unwrap();
+            let out = run_until_gone(
+                std::process::Command::new(&exe)
+                    .args(["--exact", "child_single", "--nocapture", "--test-threads=1"])
+                    .env("AC_SINGLE_ROOT", &root)
+                    .env("AC_SINGLE_STEP", &step)
+                    .env("AC_SINGLE_KIND", kind),
+            );
             assert_eq!(
                 out.status.code(),
                 Some(86),

@@ -1243,6 +1243,28 @@ fn child_commit() {
     let _ = commit_group(&req, &mut produce, &hook);
 }
 
+/// Runs a child to its end and waits until it has also left the process list. Windows can list an
+/// exited process for a moment, and a recovery run in that moment leaves its journal alone as a
+/// live owner's (the next start finishes it).
+fn run_until_gone(cmd: &mut std::process::Command) -> std::process::Output {
+    use std::process::Stdio;
+    let child = cmd
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let pid = child.id();
+    let out = child.wait_with_output().unwrap();
+    for _ in 0..400 {
+        if auto_crop_engine::group::process_started(pid).is_none() {
+            return out;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+    panic!("the child {pid} is still listed after ten seconds");
+}
+
 #[test]
 fn killing_the_process_at_every_step_never_leaves_a_partial_set() {
     let exe = std::env::current_exe().unwrap();
@@ -1254,12 +1276,12 @@ fn killing_the_process_at_every_step_never_leaves_a_partial_set() {
     for step in steps {
         let fx = Fx::new(Mode::Replace, 3);
         let root = fx._root.path().to_path_buf();
-        let out = std::process::Command::new(&exe)
-            .args(["--exact", "child_commit", "--nocapture", "--test-threads=1"])
-            .env("AC_FAULT_ROOT", &root)
-            .env("AC_FAULT_STEP", &step)
-            .output()
-            .unwrap();
+        let out = run_until_gone(
+            std::process::Command::new(&exe)
+                .args(["--exact", "child_commit", "--nocapture", "--test-threads=1"])
+                .env("AC_FAULT_ROOT", &root)
+                .env("AC_FAULT_STEP", &step),
+        );
         assert_eq!(
             out.status.code(),
             Some(86),
