@@ -6,6 +6,12 @@ A tenth early build: more fixes from the same review of the recovery and decoder
 apply (see its notes), and it is built the same way: on the owner's Windows PC, unsigned, **not tried on a PC
 without a developer setup.** Do not use it on irreplaceable files without a copy.
 
+### Security
+
+- `serde_json` 1.0.157 (was 1.0.151): RUSTSEC-2026-0649 (a raw JSON value read from a map skips validation) and
+  RUSTSEC-2026-0650 (crafted input can overflow the stack past the nesting limit). Both need untrusted JSON; no way
+  for a file you open to reach either has been looked for.
+
 ### Fixed
 
 - A finished save is no longer taken back at the next start when another program held its recovery record at the
