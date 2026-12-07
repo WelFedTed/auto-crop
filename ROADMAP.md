@@ -2,7 +2,7 @@
 
 > **Living document and to-do list.** Every task is a checkbox, grouped by milestone and release. Tick a box (`- [x]`) in the **same commit** that completes the work, and only when the work is implemented **and verified** (tests or measurements pass). Never tick speculatively. Rules are in [How to use this file](#how-to-use-this-file).
 
-**Status (2026-12-07):** early development; Windows builds released (0.0.9). The table below is the state. Owner review (P.05) is open. Scope of v1.0 is large by design (owner decision B10); see [Why this order](#why-this-order) and the gate-miss rule A-4.
+**Status (2026-12-07):** early development; Windows builds released (0.0.10). The table below is the state. Owner review (P.05) is open. Scope of v1.0 is large by design (owner decision B10); see [Why this order](#why-this-order) and the gate-miss rule A-4.
 
 **No CI (B24):** run the [local checks](docs/dev/local-checks.md); items needing CI stay open.
 

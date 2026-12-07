@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.0.10 (2026-12-07), Windows build
+
+A tenth early build: more fixes from the same review of the recovery and decoder code. The same limits as 0.0.8
+apply (see its notes), and it is built the same way: on the owner's Windows PC, unsigned, **not tried on a PC
+without a developer setup.** Do not use it on irreplaceable files without a copy.
 
 ### Fixed
 
