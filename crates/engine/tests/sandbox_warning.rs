@@ -6,9 +6,7 @@
 //! and the command line show. A stand-in remote decoder plays the weak worker (its own test
 //! binary: the remote decoder is one per process).
 
-use auto_crop_codecs::{
-    CodecError, DecodeLimits, Decoded, Format, RemoteDecoder, RemoteRequest, fixtures,
-};
+use auto_crop_codecs::{CodecError, Decoded, Format, RemoteDecoder, RemoteRequest, fixtures};
 use auto_crop_core::Pt;
 use auto_crop_engine::{AppPaths, Edit, Engine, NoSplit, SaveTarget};
 use std::fs;
@@ -44,7 +42,7 @@ fn a_file_decoded_by_a_weak_worker_is_saved_and_its_result_says_so() {
     fs::create_dir_all(&dir).unwrap();
     let path = dir.join("a.png");
     fs::write(&path, fixtures::png_rgb(80, 60)).unwrap();
-    let id = engine.open_paths(&[path.clone()], false).ids[0];
+    let id = engine.open_paths(std::slice::from_ref(&path), false).ids[0];
     let v = engine.analyse(id).unwrap();
     assert!(v.error.is_none(), "{:?}", v.error);
     let edit = Edit {

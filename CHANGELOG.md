@@ -9,6 +9,10 @@
   owner's decision, B25), and its result now carries a warning (`sandbox.reduced` or `sandbox.none`) in the app
   and in the command line's report. Before, only a line on the command line's error output said so, once.
 
+### Dependencies
+
+- `serde` 1.0.230 (1.0.229 was yanked).
+
 ## 0.0.10 (2026-12-07), Windows build
 
 A tenth early build: more fixes from the same review of the recovery and decoder code. The same limits as 0.0.8
