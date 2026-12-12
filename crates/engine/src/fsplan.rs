@@ -78,6 +78,22 @@ pub const LOSSY_DECODE_NOTICES: [&str; 6] = [
     "tiff.exif_not_carried",
 ];
 
+/// Decode notices that are warnings for the result of a save (owner decision B25): the file was
+/// decoded with less than the full sandbox, which is allowed. They never stop a replacement.
+pub const DECODE_WARNINGS: [&str; 2] = [
+    auto_crop_sandbox::NOTICE_SANDBOX_REDUCED,
+    auto_crop_sandbox::NOTICE_SANDBOX_NONE,
+];
+
+/// Adds the [`DECODE_WARNINGS`] among `decode` to `notices`, once each.
+pub fn carry_decode_warnings(notices: &mut Vec<String>, decode: &[&str]) {
+    for n in decode.iter().filter(|n| DECODE_WARNINGS.contains(n)) {
+        if !notices.iter().any(|x| x == n) {
+            notices.push((*n).to_owned());
+        }
+    }
+}
+
 /// Longest `{name}` substituted, in characters (a source name is never trusted to be short).
 const MAX_NAME_CHARS: usize = 100;
 /// Longest file name produced, in bytes (255 is the common file system limit).

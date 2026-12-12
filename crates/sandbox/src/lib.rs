@@ -21,7 +21,10 @@ pub mod pool;
 pub mod proto;
 pub mod worker_rt;
 
-pub use pool::{PoolConfig, PoolFailure, PoolStatus, Tier, WorkerPool, tier_of, with_cancel};
+pub use pool::{
+    NOTICE_SANDBOX_NONE, NOTICE_SANDBOX_REDUCED, PoolConfig, PoolFailure, PoolStatus, Tier,
+    WorkerPool, tier_of, with_cancel,
+};
 
 use auto_crop_codecs::{CodecError, Decoded, Format, RemoteDecoder, RemoteRequest};
 use std::path::{Path, PathBuf};
@@ -99,6 +102,18 @@ pub struct PoolDecoder {
     reason: std::sync::Mutex<Option<String>>,
     fell_back: AtomicBool,
     noticed: AtomicBool,
+    /// The one-time line about a worker below the full sandbox was printed.
+    noticed_reduced: AtomicBool,
+}
+
+/// Marks a decode done in this process (B25: allowed, with a warning on the file).
+fn unsandboxed(r: Result<Decoded, CodecError>) -> Result<Decoded, CodecError> {
+    r.map(|mut d| {
+        if !d.notices.contains(&NOTICE_SANDBOX_NONE) {
+            d.notices.push(NOTICE_SANDBOX_NONE);
+        }
+        d
+    })
 }
 
 impl PoolDecoder {
@@ -147,12 +162,12 @@ impl RemoteDecoder for PoolDecoder {
 
     fn decode(&self, req: RemoteRequest<'_>) -> Result<Decoded, CodecError> {
         let in_process = |req: &RemoteRequest<'_>| {
-            auto_crop_codecs::decode_in_process(
+            unsandboxed(auto_crop_codecs::decode_in_process(
                 req.bytes,
                 req.limits,
                 req.apply_orientation,
                 req.flatten_alpha,
-            )
+            ))
         };
         let Some(pool) = &self.pool else {
             if self.mode == Mode::Worker {
@@ -178,7 +193,19 @@ impl RemoteDecoder for PoolDecoder {
             req.apply_orientation,
             req.flatten_alpha,
         ) {
-            Ok(d) => Ok(d),
+            Ok(d) => {
+                if d.notices.contains(&NOTICE_SANDBOX_REDUCED)
+                    && !self.noticed_reduced.swap(true, Ordering::Relaxed)
+                {
+                    let level = pool.status().level.unwrap_or_else(|| "unknown".into());
+                    eprintln!(
+                        "auto-crop: warning: HEIC and AVIF files are decoded in a worker with a \
+                         weaker sandbox than this system normally gives ({level}). They are \
+                         still decoded; each one carries the notice {NOTICE_SANDBOX_REDUCED}."
+                    );
+                }
+                Ok(d)
+            }
             Err(PoolFailure::Codec(e)) => Err(e),
             Err(PoolFailure::Unavailable(why)) => {
                 if self.mode == Mode::Auto {
@@ -247,6 +274,7 @@ pub fn install(opts: InstallOptions) -> Arc<PoolDecoder> {
                 }),
                 fell_back: AtomicBool::new(false),
                 noticed: AtomicBool::new(false),
+                noticed_reduced: AtomicBool::new(false),
             });
             if d.pool.is_none()
                 && mode != Mode::InProc
@@ -326,5 +354,37 @@ pub fn describe(probe: bool) -> SandboxInfo {
         reason: d.reason().or_else(|| probe_error.clone()),
         status,
         probe_error,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use auto_crop_codecs::{DecodeLimits, fixtures};
+
+    /// B25: when the worker cannot be used, a file is still decoded, inside this process, and it
+    /// carries the warning.
+    #[test]
+    fn a_decode_without_the_worker_goes_ahead_and_says_so() {
+        let d = PoolDecoder {
+            mode: Mode::Auto,
+            pool: None,
+            worker: None,
+            reason: std::sync::Mutex::new(None),
+            fell_back: AtomicBool::new(false),
+            noticed: AtomicBool::new(false),
+            noticed_reduced: AtomicBool::new(false),
+        };
+        let png = fixtures::png_rgb(8, 8);
+        let got = d
+            .decode(RemoteRequest {
+                bytes: &png,
+                limits: &DecodeLimits::default(),
+                apply_orientation: true,
+                flatten_alpha: false,
+            })
+            .unwrap();
+        assert_eq!(got.notices, [NOTICE_SANDBOX_NONE]);
+        assert!(d.in_process());
     }
 }

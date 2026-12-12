@@ -180,6 +180,7 @@ impl Engine {
         // decodes, renders once and encodes through the codecs crate.
         let meta = SourceMeta::read(src_format, &bytes, icc.clone());
         let mut notices: Vec<String> = Vec::new();
+        crate::fsplan::carry_decode_warnings(&mut notices, &decode_notices);
         // Never for a curved page: the lossless path moves whole MCU blocks and cannot flatten.
         // Never for an enhanced crop either: its pixels are recomputed, so it costs one
         // re-encode generation (and the save sheet says so).
@@ -206,6 +207,7 @@ impl Engine {
             }
             None => {
                 let decoded = decode_with(&bytes, &opts.limits()).map_err(codec_err)?;
+                crate::fsplan::carry_decode_warnings(&mut notices, &decoded.notices);
                 drop(bytes);
                 // Geometry (one resample, from the full-resolution source) -> flatten ->
                 // threshold -> encode.

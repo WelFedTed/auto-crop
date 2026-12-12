@@ -282,6 +282,11 @@ export const NOTICES: Record<string, string> = {
   'livephoto.video_untouched': 'The Live Photo video next to it was not touched.',
   'heif.unavailable': 'This build of Auto Crop has no HEIC decoder. The HEIC package of Auto Crop has one.',
   'icc.invalid': 'The colour profile in this file was damaged, so it was ignored.',
+  // The sandbox (crates/sandbox, owner decision B25): a HEIC or AVIF file read with less protection than usual.
+  'sandbox.reduced':
+    'Warning: this picture was read with weaker protection than usual, because the safe reader could not be fully locked down on this PC. It was still read.',
+  'sandbox.none':
+    'Warning: this picture was read without the safe reader, because it could not start on this PC. It was still read.',
 };
 
 /** The Convert wording for the sources a replacement would damage, when the file was left as it is. */

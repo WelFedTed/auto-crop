@@ -257,7 +257,7 @@ test('the curved copy has no empty line', () => {
 const rustSource = (file: string) => readFileSync(new URL(`../../../${file}`, import.meta.url), 'utf8');
 
 test('every notice code a conversion can carry has its own line (read from crates/codecs and crates/engine)', () => {
-  const families = 'alpha|depth|colour|hdr|heic|heif|tiff|anim|cmyk|livephoto|sync|convert|icc';
+  const families = 'alpha|depth|colour|hdr|heic|heif|tiff|anim|cmyk|livephoto|sync|convert|icc|sandbox';
   const found = new Set<string>();
   for (const f of [
     'crates/codecs/src/decode.rs',
@@ -265,11 +265,12 @@ test('every notice code a conversion can carry has its own line (read from crate
     'crates/engine/src/convert.rs',
     'crates/engine/src/colour.rs',
     'crates/engine/src/fsstate.rs',
+    'crates/sandbox/src/pool.rs',
   ]) {
     for (const m of rustSource(f).matchAll(new RegExp(`"((?:${families})\\.[a-z_0-9]+)"`, 'g'))) found.add(m[1]);
   }
   // the ones the task names, so a failed scan cannot pass silently
-  for (const known of ['alpha.flattened', 'depth.reduced_to_8', 'colour.converted_to_srgb', 'colour.profile_unusable', 'colour.nclx_not_srgb', 'hdr.not_tonemapped', 'heic.multi_image', 'heic.sequence', 'tiff.multi_page', 'anim.first_frame_only', 'cmyk.naive_conversion', 'livephoto.video_untouched', 'sync.root', 'convert.same_format', 'heif.unavailable']) {
+  for (const known of ['alpha.flattened', 'depth.reduced_to_8', 'colour.converted_to_srgb', 'colour.profile_unusable', 'colour.nclx_not_srgb', 'hdr.not_tonemapped', 'heic.multi_image', 'heic.sequence', 'tiff.multi_page', 'anim.first_frame_only', 'cmyk.naive_conversion', 'livephoto.video_untouched', 'sync.root', 'convert.same_format', 'heif.unavailable', 'sandbox.reduced', 'sandbox.none']) {
     assert.ok(found.has(known), `the scan of the Rust sources missed ${known}: ${[...found].join(', ')}`);
   }
   for (const code of found) {

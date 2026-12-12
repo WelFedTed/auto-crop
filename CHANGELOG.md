@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **A HEIC or AVIF file read with a weaker sandbox now says so.** When the separate, locked-down reader can only
+  start with weaker protection than the PC normally gives, or cannot start at all, the file is still read (the
+  owner's decision, B25), and its result now carries a warning (`sandbox.reduced` or `sandbox.none`) in the app
+  and in the command line's report. Before, only a line on the command line's error output said so, once.
+
 ## 0.0.10 (2026-12-07), Windows build
 
 A tenth early build: more fixes from the same review of the recovery and decoder code. The same limits as 0.0.8

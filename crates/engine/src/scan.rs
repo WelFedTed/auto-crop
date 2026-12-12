@@ -866,6 +866,7 @@ impl Engine {
             return Err(plain(ErrKind::NoCrop));
         }
         let mut notices: Vec<String> = Vec::new();
+        crate::fsplan::carry_decode_warnings(&mut notices, &decode_notices);
 
         // The 0.x preview rule (M10.29): a scan that would become several files replaces the
         // original only when every crop is Good at the Strict cutoff and the owner has switched
@@ -942,6 +943,7 @@ impl Engine {
         let source_meta = crate::output::SourceMeta::read(fmt, &bytes, icc.clone());
         let decoded = auto_crop_codecs::decode_with(&bytes, &opts.limits())
             .map_err(|e| plain(codec_err(e)))?;
+        crate::fsplan::carry_decode_warnings(&mut notices, &decoded.notices);
         drop(bytes);
 
         // Names: planned together, then re-checked inside the commit.

@@ -518,7 +518,8 @@ breaking change would be version 2 with a different `schema` value or `v`.
   "srgb|preserve", "quality", "strip_location", "reencode", "max_pixels", "recursive", "jobs" }`, every item has
   `crops: 1` for a converted file, `confidence: null` and `split: false`, `reasons` hold the notices
   (`alpha.flattened`, `colour.converted_to_srgb`, `depth.reduced_to_8`, `heic.multi_image`,
-  `livephoto.video_untouched`...), `outputs[0]` is the converted file (`format` `jpeg`, `png`, `tiff`, `webp`, `pdf` or `avif`, its pixel
+  `livephoto.video_untouched`, and `sandbox.reduced` or `sandbox.none` when a HEIC or AVIF file was decoded
+  with a weaker sandbox or none: it was still converted, decision B25...), `outputs[0]` is the converted file (`format` `jpeg`, `png`, `tiff`, `webp`, `pdf` or `avif`, its pixel
   size) and a `convert` object says `{ "from", "to", "bytes_in", "bytes_out", "icc": "none|srgb|other" }`
   (`icc` is what the output embeds). `backup_id` is set for a replaced original. Added to version 1 with `convert`,
   additively: a `process` manifest only gains `run.command`.

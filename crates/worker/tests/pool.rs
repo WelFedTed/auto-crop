@@ -210,6 +210,39 @@ fn a_required_tier_that_the_worker_cannot_reach_refuses_it() {
     }
 }
 
+/// Owner decision B25: a worker below the full sandbox still decodes, and the file says so. One
+/// at the full level says nothing.
+#[test]
+fn a_worker_below_the_full_sandbox_still_decodes_and_the_file_says_so() {
+    use auto_crop_sandbox::NOTICE_SANDBOX_REDUCED;
+    let png = fixtures::png_rgb(8, 8);
+    let limits = DecodeLimits::default();
+    let usual = WorkerPool::new(test_config());
+    let d = usual.decode(&png, &limits, true, false).unwrap();
+    let tier = usual.status().tier.unwrap();
+    assert_eq!(
+        d.notices.contains(&NOTICE_SANDBOX_REDUCED),
+        tier < Tier::Full,
+        "{tier:?} {:?}",
+        d.notices
+    );
+    let mut cfg = test_config();
+    cfg.force_attempt = Some(auto_crop_sandbox::os::attempt_names().len() - 1);
+    let weak = WorkerPool::new(cfg);
+    let d = weak.decode(&png, &limits, true, false).unwrap();
+    let tier = weak.status().tier.unwrap();
+    if cfg!(windows) {
+        // the last attempt is the job object only
+        assert!(tier < Tier::Full, "{tier:?}");
+    }
+    assert_eq!(
+        d.notices.contains(&NOTICE_SANDBOX_REDUCED),
+        tier < Tier::Full,
+        "{tier:?} {:?}",
+        d.notices
+    );
+}
+
 #[cfg(feature = "escape-tests")]
 mod faults {
     use super::*;

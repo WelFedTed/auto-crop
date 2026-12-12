@@ -40,6 +40,13 @@ fn cancelled() -> bool {
     CANCEL.with(|c| c.borrow().as_ref().is_some_and(CancelToken::is_cancelled))
 }
 
+/// The notice on a file that was decoded by a worker below [`Tier::Full`] (owner decision B25:
+/// such a decode is allowed, with this warning on the file's result).
+pub const NOTICE_SANDBOX_REDUCED: &str = "sandbox.reduced";
+/// The notice on a file that was decoded inside the application's own process, without the
+/// worker (B25).
+pub const NOTICE_SANDBOX_NONE: &str = "sandbox.none";
+
 /// How protective a worker's confinement is, strongest last.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Tier {
@@ -890,7 +897,19 @@ impl WorkerPool {
                     icc: ok.icc,
                     source_bit_depth: ok.source_bit_depth,
                     frames: ok.frames,
-                    notices: ok.notices.iter().filter_map(|n| intern_notice(n)).collect(),
+                    notices: {
+                        // The sandbox notices are the parent's to give: a worker's own are dropped.
+                        let mut n: Vec<&'static str> = ok
+                            .notices
+                            .iter()
+                            .filter_map(|n| intern_notice(n))
+                            .filter(|n| !n.starts_with("sandbox."))
+                            .collect();
+                        if tier_of(&worker.hello.level) < Tier::Full {
+                            n.push(NOTICE_SANDBOX_REDUCED);
+                        }
+                        n
+                    },
                 })
             }
         }
