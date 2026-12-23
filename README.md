@@ -7,7 +7,7 @@
 
 Auto Crop is an open-source desktop app for Windows, macOS and Linux. Drop in images or a whole folder and it finds the page, receipt or photo, crops it, rotates it, removes skew and perspective distortion, and offers to whiten the paper and sharpen the text of black-and-white documents. It also converts formats, first of all HEIC/HEIF to JPG. Results land in a review grid where anything the app is unsure about comes first, and every change can be adjusted with large touch-friendly handles and undone.
 
-Everything runs locally: no account, no upload, no telemetry.
+Everything runs locally: no account, no upload, no telemetry. Crash reports are opt-in and off by default ([privacy](docs/privacy.md)).
 
 > **Status: pre-alpha.** Early Windows builds are on the [Releases page](https://github.com/WelFedTed/auto-crop/releases) (currently 0.0.8; see [Install](#install)). They find the page with a classical detector, let you adjust the crop, save with a verified automatic backup and restore originals, and also work as a command-line tool; [CHANGELOG.md](CHANGELOG.md) says what each build does and does not do. Much of the plan below is not built. The app can also be built from source (see [Try the early GUI](#try-the-early-gui)).
 
@@ -72,7 +72,7 @@ Early builds will not be code-signed (the project has a $0 budget), so Windows S
 
 ## Privacy
 
-Auto Crop makes no network requests by default. There is no telemetry. A manual "Check for updates" and an opt-in weekly update notification are the only planned network uses. Your images never leave your machine.
+Auto Crop makes no network requests by default. There is no telemetry. The one network use today is opt-in crash reports (Settings > Privacy > Send crash reports, off by default); a manual "Check for updates" and an opt-in weekly update notification are planned. Your images never leave your machine. Details: [docs/privacy.md](docs/privacy.md).
 
 ## HEIC and patents
 

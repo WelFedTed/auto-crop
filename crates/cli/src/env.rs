@@ -53,6 +53,8 @@ pub fn base_settings(paths: &AppPaths, g: &Global) -> Settings {
         // A CLI run names its format with --format, never through the GUI's setting.
         save_format: auto_crop_engine::output::SaveFormat::Auto,
         retention_days: stored.retention_days,
+        // Kept as stored: the crash handlers of a CLI run read it (B26).
+        crash_reports: stored.crash_reports,
     }
 }
 

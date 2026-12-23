@@ -14,6 +14,9 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     sourcemap: false,
+    // Not minified: a crash report from the window (B26) then names real functions and lines of the
+    // bundle. The bundle is compressed inside the executable anyway.
+    minify: false,
     // The shell CSP allows no data: URLs, so fonts and images must stay files.
     assetsInlineLimit: 0,
   },

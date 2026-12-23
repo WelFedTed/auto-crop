@@ -14,7 +14,7 @@ This file is for any AI coding agent working in this repository. [CLAUDE.md](CLA
 ## Other rules
 
 - **No GitHub Actions** (B24): the workflows are disabled. Never run, re-run, re-enable or add one without the owner's word. Run the checks locally ([docs/dev/local-checks.md](docs/dev/local-checks.md)) before pushing, and say what was not checked.
-- Decisions B1-B24 and assumptions A-1..A-12 in the decision log are binding. Raise disagreements with the owner; do not override silently.
+- Decisions B1-B26 and assumptions A-1..A-12 in the decision log are binding. Raise disagreements with the owner; do not override silently.
 - No AGPL, GPL or non-commercial dependencies or weights. No telemetry, no network by default.
 - Sign off commits (`git commit -s`), Conventional Commits, push to `main` (the owner's workflow).
 - Disclose AI assistance as described in [CONTRIBUTING.md](CONTRIBUTING.md).

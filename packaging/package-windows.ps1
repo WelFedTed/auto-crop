@@ -24,8 +24,15 @@ foreach ($d in $dist, $alone, $fx, $out) { New-Item -ItemType Directory -Force -
 
 $exe = Join-Path $dist 'auto-crop.exe'
 Copy-Item 'target\release\AutoCrop.exe' -Destination $exe
+# Keep the PDB of this build, outside target\ (which gets cleaned) and never shipped: crash reports
+# carry module + offset, looked up with it (B26, docs/dev/crash-reports.md).
+$sym = Join-Path $root "symbols\$ver"
+New-Item -ItemType Directory -Force -Path $sym | Out-Null
+Copy-Item 'target\release\AutoCrop.pdb' -Destination (Join-Path $sym 'AutoCrop.pdb')
+Copy-Item 'target\release\AutoCrop.exe' -Destination (Join-Path $sym 'auto-crop.exe')
+Write-Host "kept the PDB in $sym"
 $bytes = [System.Text.Encoding]::Latin1.GetString([System.IO.File]::ReadAllBytes($exe))
-foreach ($s in 'AUTOCROP_ESCAPE', 'AUTOCROP-FAULT:') { if ($bytes.Contains($s)) { throw "the executable contains $s" } }
+foreach ($s in 'AUTOCROP_ESCAPE', 'AUTOCROP-FAULT:', 'AUTO_CROP_TEST_CRASH') { if ($bytes.Contains($s)) { throw "the executable contains $s" } }
 Write-Host 'no test hooks in the executable'
 # The smoke test below cannot show a missing runtime DLL (this PC has them all); the import table can.
 cargo xtask check-native --binary $exe

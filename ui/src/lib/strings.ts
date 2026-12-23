@@ -1371,7 +1371,12 @@ export const S = {
     themeLight: 'Light',
     themeDark: 'Dark',
     privacy: 'PRIVACY',
-    privacyNote: 'No telemetry. No network calls unless you ask.',
+    privacyNote: 'No telemetry. No network calls unless you ask, or turn on crash reports.',
+    crashReports: 'Send crash reports',
+    crashReportsHelp:
+      'Off unless you turn it on. When Auto Crop crashes, a short report is saved on this computer and sent the next time it starts. A report holds the app version, the Windows version, the graphics card, the kind of error and where in Auto Crop\'s code it happened. It never holds your name, file names, folders, pictures, addresses or an ID of you or this computer. Turning this off deletes reports that have not been sent.',
+    crashReportsOn: 'Crash reports are on. Thank you.',
+    crashReportsOff: 'Crash reports are off. Reports not yet sent were deleted.',
     about: 'ABOUT',
     version: 'Version',
     platform: 'Platform',

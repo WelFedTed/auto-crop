@@ -922,6 +922,7 @@ impl WorkerPool {
             w.kill();
         }
         let mem_text = w.stderr_has("memory allocation of");
+        let code = exit.as_ref().and_then(|e| e.code);
         match exit.map(os::classify) {
             Some(ExitClass::MemoryLimit) => {
                 self.with_status(|s| s.memory_kills += 1);
@@ -938,6 +939,9 @@ impl WorkerPool {
             Some(ExitClass::Crash(c)) => {
                 self.with_status(|s| s.crashes += 1);
                 let tail = w.stderr_tail();
+                // Saved only if the user turned crash reports on (B26); a kill by the pool itself
+                // (deadline, cancel) or by a limit never gets here.
+                auto_crop_crash::worker_crashed(code, &tail);
                 CodecError::WorkerCrashed(if tail.is_empty() {
                     c
                 } else {

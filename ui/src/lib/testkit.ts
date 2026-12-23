@@ -26,6 +26,7 @@ export const defaultSettings = (patch: Partial<Settings> = {}): Settings => ({
   curvedIntroAck: true,
   suggestEnhance: true,
   saveFormat: 'auto',
+  crashReports: false,
   ...patch,
 });
 

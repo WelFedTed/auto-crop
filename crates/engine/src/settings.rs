@@ -36,6 +36,9 @@ pub struct Settings {
     /// A format other than the source's is only ever written as a copy: replacing a file with one
     /// of another format is the Convert flow.
     pub save_format: SaveFormat,
+    /// Opt-in crash reports (B26): off by default. On: a crash is saved locally and sent at the
+    /// next start to the project's crash server (no names, files, folders, addresses or ids).
+    pub crash_reports: bool,
 }
 
 impl Default for Settings {
@@ -50,6 +53,7 @@ impl Default for Settings {
             curved_intro_ack: false,
             suggest_enhance: true,
             save_format: SaveFormat::Auto,
+            crash_reports: false,
         }
     }
 }
@@ -67,6 +71,7 @@ struct Stored {
     curved_intro_ack: bool,
     suggest_enhance: bool,
     save_format: SaveFormat,
+    crash_reports: bool,
 }
 
 impl Default for Stored {
@@ -87,6 +92,7 @@ impl From<Settings> for Stored {
             curved_intro_ack: s.curved_intro_ack,
             suggest_enhance: s.suggest_enhance,
             save_format: s.save_format,
+            crash_reports: s.crash_reports,
         }
     }
 }
@@ -103,6 +109,7 @@ impl From<Stored> for Settings {
             curved_intro_ack: s.curved_intro_ack,
             suggest_enhance: s.suggest_enhance,
             save_format: s.save_format,
+            crash_reports: s.crash_reports,
         }
     }
 }
@@ -155,6 +162,7 @@ mod tests {
             curved_intro_ack: true,
             suggest_enhance: false,
             save_format: SaveFormat::Tiff,
+            crash_reports: true,
         };
         s.save(&paths).unwrap();
         assert_eq!(Settings::load(&paths), s);
@@ -193,6 +201,8 @@ mod tests {
         assert!(s.suggest_enhance);
         // ... and before the save format: the source's own.
         assert_eq!(s.save_format, SaveFormat::Auto);
+        // ... and before crash reports (B26): off.
+        assert!(!s.crash_reports);
     }
 
     #[test]

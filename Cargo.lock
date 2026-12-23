@@ -204,6 +204,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "auto-crop-crash"
+version = "0.0.10"
+dependencies = [
+ "getrandom 0.4.3",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "auto-crop-engine"
 version = "0.0.10"
 dependencies = [
@@ -300,6 +311,7 @@ version = "0.0.10"
 dependencies = [
  "auto-crop-codecs",
  "auto-crop-core",
+ "auto-crop-crash",
  "auto-crop-imgproc",
  "landlock",
  "libc",
@@ -315,6 +327,7 @@ name = "auto-crop-shell"
 version = "0.0.10"
 dependencies = [
  "auto-crop-cli",
+ "auto-crop-crash",
  "auto-crop-engine",
  "auto-crop-sandbox",
  "auto-crop-worker",
@@ -333,6 +346,7 @@ version = "0.0.10"
 dependencies = [
  "auto-crop-codecs",
  "auto-crop-core",
+ "auto-crop-crash",
  "auto-crop-engine",
  "auto-crop-sandbox",
  "tempfile",

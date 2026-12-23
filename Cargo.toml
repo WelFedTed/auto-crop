@@ -10,6 +10,7 @@ members = [
     "crates/imgproc",
     "crates/imgproc-bench",
     "crates/sandbox",
+    "crates/crash",
     "crates/worker",
     "crates/engine",
     "crates/infer",
@@ -66,3 +67,6 @@ overflow-checks = false
 
 [profile.release]
 panic = "unwind"
+# Line tables in the PDB (not in the executable): a crash report's module + offset can be looked up
+# to a file and line with the kept PDB of the release (B26, docs/dev/crash-reports.md).
+debug = "line-tables-only"

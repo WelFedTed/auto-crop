@@ -2,7 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Auto Crop contributors
 
 //! The "no network crates in shipped code" guard (ROADMAP M1.72; decisions B18 and C4: offline
-//! and private by default, no telemetry).
+//! and private by default, no telemetry). B26's opt-in crash reports are the one network code: they
+//! use WinHTTP (part of Windows, no crate), and only `crates/crash` may enable the Windows
+//! bindings' `Networking` features.
 //!
 //! Two layers:
 //!
@@ -98,6 +100,9 @@ pub fn is_framework(name: &str) -> bool {
         || name.starts_with("webkit2gtk")
 }
 
+/// The one crate allowed to use the OS's network APIs: opt-in crash reports (B26).
+pub const CRASH_MANIFEST: &str = "crates/crash/Cargo.toml";
+
 /// Manifest-level check of one first-party Cargo.toml (or the root `[workspace.dependencies]`).
 pub fn check_manifest(path: &str, text: &str) -> Result<Vec<String>, String> {
     let doc: toml::Table = text.parse().map_err(|e| format!("{path}: {e}"))?;
@@ -137,6 +142,23 @@ pub fn check_manifest(path: &str, text: &str) -> Result<Vec<String>, String> {
                 out.push(format!(
                     "{path}: dependency `{real}` is a network/socket crate; shipped crates stay offline (B18, C4)"
                 ));
+            }
+            // The OS's own network APIs (WinHTTP, Winsock, ...) through the Windows bindings: only
+            // the opt-in crash reports may use them (B26).
+            if matches!(real, "windows-sys" | "windows") && path != CRASH_MANIFEST {
+                for f in val
+                    .as_table()
+                    .and_then(|d| d.get("features"))
+                    .and_then(|f| f.as_array())
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|f| f.as_str())
+                    .filter(|f| f.contains("Networking"))
+                {
+                    out.push(format!(
+                        "{path}: `{real}` feature `{f}` is OS network code; only {CRASH_MANIFEST} may use it (B26)"
+                    ));
+                }
             }
         }
     }
@@ -505,6 +527,11 @@ pub const MANIFEST_CASES: &[(&str, &str, Option<&str>)] = &[
         Some("`native-tls`"),
     ),
     (
+        "manifest-os-network-api-outside-crash-reports",
+        "[target.'cfg(windows)'.dependencies]\nwindows-sys = { version = \"0.61\", features = [\"Win32_Foundation\", \"Win32_Networking_WinHttp\"] }\n",
+        Some("`Win32_Networking_WinHttp`"),
+    ),
+    (
         "manifest-dev-dependency-counts-for-first-party",
         "[dev-dependencies]\ntokio = \"1\"\n",
         Some("`tokio`"),
@@ -576,6 +603,16 @@ mod tests {
         let _ = std::fs::remove_dir_all(&base);
         let problems = r.unwrap();
         assert!(problems.is_empty(), "{problems:#?}");
+    }
+
+    #[test]
+    fn only_the_crash_reports_may_use_the_os_network_apis() {
+        let m = "[target.'cfg(windows)'.dependencies]\nwindows-sys = { version = \"0.61\", features = [\"Win32_Networking_WinHttp\"] }\n";
+        assert!(check_manifest(CRASH_MANIFEST, m).unwrap().is_empty());
+        assert_eq!(
+            check_manifest("crates/engine/Cargo.toml", m).unwrap().len(),
+            1
+        );
     }
 
     #[test]

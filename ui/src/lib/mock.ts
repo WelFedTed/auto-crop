@@ -981,6 +981,9 @@ const api: Api = {
   async getSettings() {
     return { ...settings };
   },
+  async reportUiError(_name: string, _stack: string) {
+    // The browser mock has no crash reports.
+  },
   async setSettings(s) {
     // The engine takes the whole object: anything missing resets to its default.
     settings = { ...defaultSettings(), ...s };

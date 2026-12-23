@@ -9,7 +9,7 @@ Auto Crop is a free, open-source (MIT OR Apache-2.0) cross-platform desktop app 
 | Document | Role |
 |---|---|
 | [PLAN.md](PLAN.md) | Entry point: scope, architecture at a glance, milestone overview, risks, assumptions the owner may veto |
-| [docs/plan/00-decision-log.md](docs/plan/00-decision-log.md) | **Authoritative decisions (B1-B24) and assumptions.** If anything disagrees with it, the decision log wins. If you think a decision is wrong, raise it with the owner; never override it silently. |
+| [docs/plan/00-decision-log.md](docs/plan/00-decision-log.md) | **Authoritative decisions (B1-B26) and assumptions.** If anything disagrees with it, the decision log wins. If you think a decision is wrong, raise it with the owner; never override it silently. |
 | [docs/plan/](docs/plan/) | Detailed design, one file per area (01 vision ... 08 release/security/risks). `PLAN 2.7` means section 7 of `02-architecture.md` |
 | [ROADMAP.md](ROADMAP.md) | **Living checklist**, grouped by milestone/release, with stable item IDs, exit gates and a progress table |
 | [docs/research/](docs/research/README.md) | Research snapshots from 2026-09-30 (fact-checked once; re-verify versions, licences and policies before relying on them) |
@@ -27,7 +27,7 @@ Auto Crop is a free, open-source (MIT OR Apache-2.0) cross-platform desktop app 
 
 - Originals are **overwritten by default**, so every write must go through the safe-write path: verified temp output, automatic backup, atomic replace, "Restore original" (B3; commit protocol in PLAN 2.7). Low-confidence results are held for review, never written (B4).
 - Licence policy (B2): never add AGPL, GPL or non-commercial dependencies or model weights. LGPL only as separate, dynamically linked, replaceable libraries (libheif/libde265, B12). `cargo-deny` enforces this once it exists.
-- Offline and private by default (B18): no telemetry, no network calls unless the user opts in.
+- Offline and private by default (B18): no telemetry, no network calls unless the user opts in. The one opt-in exception is crash reports (B26, off by default; `crates/crash` is the only network code).
 - Untrusted image parsers written in C (libheif, libde265, PDFium) run in the sandboxed worker-process pool with pixel, memory and time caps (B12).
 - Non-goals for 1.0 (B19): OCR, scanner/camera capture, watch-folder processing, mobile, general photo editing.
 - Numbers marked PROVISIONAL in the docs are unmeasured estimates; replace them with measured values as the benchmark harness comes online.

@@ -22,6 +22,8 @@ escape-tests = ["auto-crop-sandbox/escape-tests"]
 [dependencies]
 auto-crop-codecs = { path = "../codecs" }
 auto-crop-sandbox = { path = "../sandbox" }
+# Test crashes of the worker (B26).
+auto-crop-crash = { path = "../crash" }
 
 [dev-dependencies]
 auto-crop-codecs = { path = "../codecs", features = ["fixtures"] }

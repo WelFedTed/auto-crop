@@ -19,6 +19,7 @@ export function defaultSettings(): Settings {
     curvedIntroAck: false,
     suggestEnhance: true,
     saveFormat: 'auto',
+    crashReports: false,
   };
 }
 

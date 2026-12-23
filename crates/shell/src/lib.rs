@@ -220,11 +220,33 @@ pub fn entry() -> std::process::ExitCode {
         }
         _ => {
             auto_crop_sandbox::attach_parent_console();
+            cli_crash_handlers();
             return auto_crop_cli::run(true);
         }
     }
     run();
     std::process::ExitCode::SUCCESS
+}
+
+/// The crash handlers of a command-line run (B26): installed from the stored setting (the folders
+/// of `AUTO_CROP_HOME` or the per-user ones; a `--home` given on the command line is not looked
+/// at). A CLI run saves reports but never sends them: the app sends them at its next start.
+#[cfg(feature = "gui")]
+fn cli_crash_handlers() {
+    use auto_crop_engine::{AppPaths, Settings};
+    let paths = std::env::var_os("AUTO_CROP_HOME")
+        .filter(|v| !v.is_empty())
+        .map(|h| AppPaths::under(std::path::Path::new(&h)))
+        .or_else(AppPaths::for_current_user);
+    let Some(paths) = paths else { return };
+    auto_crop_crash::install(
+        auto_crop_crash::reports_dir(&paths.data_dir),
+        Settings::load(&paths).crash_reports,
+    );
+    auto_crop_crash::doing("cli");
+    if auto_crop_crash::test_crash_requested("cli") {
+        panic!("test crash in the command-line tool");
+    }
 }
 
 #[cfg(test)]

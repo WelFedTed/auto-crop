@@ -72,6 +72,7 @@ const tauriApi: Api = {
   getSettings: () => invoke<Settings>('get_settings'),
   // The argument key is the parameter name used in the `Api` interface (`s`).
   setSettings: (s: Settings) => invoke<Settings>('set_settings', { s }),
+  reportUiError: (name: string, stack: string) => invoke<void>('report_ui_error', { name, stack }),
   listBackups: () => invoke<BackupsView>('list_backups'),
   restoreFile: (fileId: string, mode: RestoreMode) => invoke<RestoreOutcome>('restore_file', { fileId, mode }),
   restoreRun: (runId: string) => invoke<RestoreOutcome[]>('restore_run', { runId }),
@@ -218,6 +219,7 @@ export const api: Api = {
   saveItems: (ids, target, runName) => impl.api.saveItems(ids, target, runName),
   getSettings: () => impl.api.getSettings(),
   setSettings: (s) => impl.api.setSettings(s),
+  reportUiError: (name, stack) => impl.api.reportUiError(name, stack),
   listBackups: () => impl.api.listBackups(),
   restoreFile: (fileId, mode) => impl.api.restoreFile(fileId, mode),
   restoreRun: (runId) => impl.api.restoreRun(runId),

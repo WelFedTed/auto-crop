@@ -58,6 +58,10 @@ pub fn run(args: &[String]) -> i32 {
         return 0;
     }
     worker_rt::run(args, preload, &|bytes, limits, orient, flatten| {
+        // A test crash of the worker while it decodes (B26): the parent reports how it ended.
+        if auto_crop_crash::test_crash_requested("worker-native") {
+            auto_crop_crash::crash_natively_now();
+        }
         auto_crop_codecs::decode_in_process(bytes, limits, orient, flatten)
     })
 }

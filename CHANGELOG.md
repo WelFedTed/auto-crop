@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+
+- **Opt-in crash reports (B26), off by default.** Settings > Privacy > Send crash reports. When it is on, a crash
+  of the app, of a command-line run, of the separate HEIC/AVIF reader or an error in the window is saved as a
+  short report on this PC, and sent at the next start to the project's crash server. A report holds the app
+  version, the Windows version, the graphics card, the kind of error and where in the code it happened; never
+  names, files, folders, pictures, addresses or an id of you or the PC ([docs/privacy.md](docs/privacy.md)).
+  Turning it off deletes reports not yet sent. Development builds never send.
+
 ### Changed
 
 - **A HEIC or AVIF file read with a weaker sandbox now says so.** When the separate, locked-down reader can only

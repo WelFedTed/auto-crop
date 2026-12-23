@@ -17,6 +17,8 @@ publish.workspace = true
 escape-tests = []
 
 [dependencies]
+# A worker that crashes is reported by the parent, if the user turned crash reports on (B26).
+auto-crop-crash = { path = "../crash" }
 auto-crop-codecs = { path = "../codecs" }
 auto-crop-core = { path = "../core" }
 auto-crop-imgproc = { path = "../imgproc" }

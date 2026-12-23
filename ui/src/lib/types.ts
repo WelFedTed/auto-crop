@@ -386,6 +386,11 @@ export interface Settings {
    * for HEIC). A format other than the source's is only ever a copy: replacing a file under another format is Convert.
    */
   saveFormat: SaveFormat;
+  /**
+   * Opt-in crash reports (B26), off by default: a crash is saved on this computer and sent at the next start
+   * (app version, system, graphics card, the error and where in the code). Turning it off deletes waiting reports.
+   */
+  crashReports: boolean;
 }
 
 export type SaveTarget = 'replace' | 'copy';
@@ -468,6 +473,8 @@ export interface LaunchInfo {
   inputExtensions?: string[];
   /** This build writes AVIF (Convert and Save as offer it). Absent in an older shell: not offered. */
   avif?: boolean;
+  /** `AUTO_CROP_TEST_CRASH=ui`: throw an uncaught error once started, to test crash reports (B26). */
+  testUiCrash?: boolean;
 }
 
 /**
@@ -654,6 +661,11 @@ export interface Api {
   saveItems(ids: number[], target: SaveTarget, runName: string): Promise<SaveOutcome[]>;
   getSettings(): Promise<Settings>;
   setSettings(s: Settings): Promise<Settings>;
+  /**
+   * An uncaught error in the window (B26): the error's class and `Error.stack`. The shell keeps only the frames in
+   * the app's own pages, never the message, and saves nothing unless crash reports are on.
+   */
+  reportUiError(name: string, stack: string): Promise<void>;
   listBackups(): Promise<BackupsView>;
   restoreFile(fileId: string, mode: RestoreMode): Promise<RestoreOutcome>;
   restoreRun(runId: string): Promise<RestoreOutcome[]>;

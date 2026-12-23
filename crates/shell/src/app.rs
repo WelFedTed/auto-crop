@@ -85,6 +85,9 @@ struct LaunchInfo {
     heif: bool,
     /// AVIF output is compiled in (Convert and Save as offer AVIF).
     avif: bool,
+    /// `AUTO_CROP_TEST_CRASH=ui`: the window throws an uncaught error once it has started, to test
+    /// crash reports (B26).
+    test_ui_crash: bool,
 }
 
 #[tauri::command]
@@ -111,11 +114,13 @@ fn launch_info(shared: State<'_, Shared>) -> LaunchInfo {
             .collect(),
         heif: cfg!(feature = "heif"),
         avif: cfg!(feature = "avif"),
+        test_ui_crash: auto_crop_crash::test_crash_requested("ui"),
     }
 }
 
 #[tauri::command]
 async fn pick_files(app: AppHandle, shared: State<'_, Shared>) -> Cmd<OpenSummary> {
+    auto_crop_crash::doing("open");
     // The picker offers exactly the formats the engine opens in this build.
     let picked = app
         .dialog()
@@ -137,6 +142,7 @@ async fn pick_folder(
     shared: State<'_, Shared>,
     include_subfolders: bool,
 ) -> Cmd<OpenSummary> {
+    auto_crop_crash::doing("open");
     let paths: Vec<PathBuf> = app
         .dialog()
         .file()
@@ -150,6 +156,7 @@ async fn pick_folder(
 
 #[tauri::command]
 async fn add_samples(app: AppHandle, shared: State<'_, Shared>) -> Cmd<OpenSummary> {
+    auto_crop_crash::doing("samples");
     let engine = shared.engine.clone();
     let summary = tauri::async_runtime::spawn_blocking(move || engine.add_samples())
         .await
@@ -457,6 +464,7 @@ fn revert_crop(shared: State<'_, Shared>, id: u32, crop: u32, to: RevertTo) -> C
 /// Runs the detector again, so it leaves the main thread.
 #[tauri::command]
 async fn redetect(shared: State<'_, Shared>, id: u32, patch: SplitPatch) -> Cmd<ItemView> {
+    auto_crop_crash::doing("redetect");
     let engine = shared.engine.clone();
     blocking(move || engine.redetect(id, patch)).await?
 }
@@ -479,6 +487,7 @@ async fn redetect_many(
     ids: Vec<u32>,
     patch: SplitPatch,
 ) -> Cmd<Vec<RedetectResult>> {
+    auto_crop_crash::doing("redetect");
     let engine = shared.engine.clone();
     let results = blocking(move || engine.redetect_many(&ids, patch)).await?;
     let notify = notifier(&app);
@@ -544,6 +553,7 @@ async fn save_items(
     target: SaveTarget,
     run_name: String,
 ) -> Cmd<Vec<SaveOutcome>> {
+    auto_crop_crash::doing("save");
     let engine = shared.engine.clone();
     tauri::async_runtime::spawn_blocking(move || {
         engine.save_items(&ids, target, &run_name, &|v| {
@@ -562,11 +572,25 @@ fn get_settings(shared: State<'_, Shared>) -> Settings {
 /// The parameter is named `s` because the webview's `Api.setSettings(s)` sends `{ s }`.
 #[tauri::command]
 fn set_settings(shared: State<'_, Shared>, s: Settings) -> Settings {
-    shared.engine.set_settings(s)
+    let s = shared.engine.set_settings(s);
+    // Off deletes the reports that are waiting (B26).
+    auto_crop_crash::set_enabled(s.crash_reports);
+    s
+}
+
+/// An uncaught error or rejected promise in the window (B26). Saved only when crash reports are
+/// on; only the error's class and the frames in the app's own pages are kept, never its message.
+#[tauri::command]
+fn report_ui_error(name: String, stack: String) {
+    if name.len() > 200 || stack.len() > 32 * 1024 {
+        return;
+    }
+    auto_crop_crash::ui_error(&name, &stack);
 }
 
 #[tauri::command]
 async fn list_backups(shared: State<'_, Shared>) -> Cmd<auto_crop_engine::BackupsView> {
+    auto_crop_crash::doing("backups");
     let engine = shared.engine.clone();
     tauri::async_runtime::spawn_blocking(move || engine.list_backups())
         .await
@@ -580,6 +604,7 @@ async fn restore_file(
     file_id: String,
     mode: RestoreMode,
 ) -> Cmd<RestoreOutcome> {
+    auto_crop_crash::doing("restore");
     let engine = shared.engine.clone();
     tauri::async_runtime::spawn_blocking(move || {
         engine.restore_file(&file_id, mode, &|v| {
@@ -596,6 +621,7 @@ async fn restore_run(
     shared: State<'_, Shared>,
     run_id: String,
 ) -> Cmd<Vec<RestoreOutcome>> {
+    auto_crop_crash::doing("restore");
     let engine = shared.engine.clone();
     tauri::async_runtime::spawn_blocking(move || {
         engine.restore_run(&run_id, &|v| {
@@ -678,6 +704,7 @@ fn convert_mode(shared: State<'_, Shared>, on: bool) {
 
 #[tauri::command]
 async fn convert_pick_files(app: AppHandle, shared: State<'_, Shared>) -> Cmd<ConvertAdded> {
+    auto_crop_crash::doing("convert.open");
     let picked = app
         .dialog()
         .file()
@@ -698,6 +725,7 @@ async fn convert_pick_folder(
     shared: State<'_, Shared>,
     include_subfolders: bool,
 ) -> Cmd<ConvertAdded> {
+    auto_crop_crash::doing("convert.open");
     let paths: Vec<PathBuf> = app
         .dialog()
         .file()
@@ -754,6 +782,7 @@ async fn convert_run(
     options: ConvertOptions,
     run_name: String,
 ) -> Cmd<ConvertSummary> {
+    auto_crop_crash::doing("convert");
     let engine = shared.engine.clone();
     let jobs = std::thread::available_parallelism()
         .map_or(1, usize::from)
@@ -837,6 +866,7 @@ async fn save_pdf(
     ids: Vec<u32>,
     options: PdfOptionsIn,
 ) -> Cmd<Option<PdfSaved>> {
+    auto_crop_crash::doing("pdf");
     let (dir, name) = shared
         .engine
         .pdf_default_target(&ids)
@@ -1026,6 +1056,24 @@ fn serve_image(shared: &Shared, path: &str, query: Option<&str>) -> Response<Vec
     }
 }
 
+/// `AUTO_CROP_TEST_CRASH=panic|thread|native` crashes the app on purpose once the handlers are in, to
+/// test crash reports (B26). `ui` is the window's (see `LaunchInfo`), `cli` and `worker-*` the
+/// command-line tool's and the decode worker's.
+fn test_crashes() {
+    use auto_crop_crash::test_crash_requested as asked;
+    if asked("panic") {
+        panic!("test crash on the main thread");
+    }
+    if asked("thread") {
+        let _ = std::thread::Builder::new()
+            .name("test-crash".into())
+            .spawn(|| panic!("test crash on a background thread"));
+    }
+    if asked("native") {
+        auto_crop_crash::crash_natively_now();
+    }
+}
+
 pub fn run() {
     // Packaged builds keep the HEIC plugin folder beside the executable; set before any decode.
     auto_crop_engine::packaged::configure_heif_from_exe();
@@ -1048,6 +1096,15 @@ pub fn run() {
         convert_mode: Arc::new(AtomicBool::new(false)),
         pdf: Arc::new(Mutex::new(PdfState::default())),
     };
+    // Crash reports (B26): the handlers are installed for every run and save only when the user
+    // turned the setting on; the reports of earlier crashes are sent in the background.
+    auto_crop_crash::install(
+        auto_crop_crash::reports_dir(&shared.engine.paths().data_dir),
+        shared.engine.settings().crash_reports,
+    );
+    auto_crop_crash::doing("startup");
+    auto_crop_crash::send_waiting_in_background();
+    test_crashes();
     let for_scheme = shared.clone();
 
     tauri::Builder::default()
@@ -1078,6 +1135,7 @@ pub fn run() {
             save_items,
             get_settings,
             set_settings,
+            report_ui_error,
             list_backups,
             restore_file,
             restore_run,

@@ -1,4 +1,6 @@
 /target
+# The PDB of every release, kept to read crash reports (B26); never committed or shipped.
+/symbols/
 *.swp
 .DS_Store
 Thumbs.db

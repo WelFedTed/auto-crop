@@ -193,6 +193,9 @@ class Store {
   async init(): Promise<void> {
     try {
       this.launch = await initBackend();
+      if (this.launch.testUiCrash) setTimeout(() => {
+        throw new Error('test crash in the window');
+      }, 2000);
       this.settings = await api.getSettings();
       if (isMock) {
         // The mock restarts its ids on every page load, so stale decisions would hit other items.

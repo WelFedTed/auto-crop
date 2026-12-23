@@ -288,6 +288,13 @@ pub fn launch(spec: &LaunchSpec) -> io::Result<Launched> {
     if let Some(v) = std::env::var_os("USERPROFILE") {
         env.push(("AUTOCROP_PROBE_DIR".into(), v));
     }
+    // A test crash of the worker asked for by the person testing crash reports (B26).
+    if cfg!(debug_assertions)
+        && let Some(v) = std::env::var_os(auto_crop_crash::TEST_CRASH_ENV)
+        && v == "worker-native"
+    {
+        env.push((auto_crop_crash::TEST_CRASH_ENV.into(), v));
+    }
     if level == Level::JobOnly {
         // Unconfined files anyway: keep the development PATH so the DLLs are found.
         env.push(("PATH".into(), std::env::var_os("PATH").unwrap_or_default()));

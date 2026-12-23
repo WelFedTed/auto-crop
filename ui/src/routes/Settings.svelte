@@ -31,6 +31,11 @@
     await store.updateSettings({ suggestEnhance: next });
   }
 
+  async function setCrashReports(next: boolean): Promise<void> {
+    const ok = await store.updateSettings({ crashReports: next });
+    if (ok) store.announce(next ? S.settings.crashReportsOn : S.settings.crashReportsOff);
+  }
+
   const platformName = $derived(
     store.launch?.platform === 'windows' ? 'Windows' : store.launch?.platform === 'macos' ? 'macOS' : store.launch?.platform === 'linux' ? 'Linux' : '',
   );
@@ -134,6 +139,13 @@
       <section class="card" aria-labelledby="s-priv">
         <h2 id="s-priv">{S.settings.privacy}</h2>
         <div class="privacy"><Icon name="lock" size={18} /> {S.settings.privacyNote}</div>
+        <div class="row last" data-settings-crash>
+          <div>
+            <div class="label" id="crash-label">{S.settings.crashReports}</div>
+            <div class="help">{S.settings.crashReportsHelp}</div>
+          </div>
+          <Switch checked={store.settings.crashReports} label={S.settings.crashReports} onchange={setCrashReports} />
+        </div>
       </section>
 
       <section class="card" aria-labelledby="s-about">
