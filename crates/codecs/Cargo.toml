@@ -38,7 +38,7 @@ thiserror.workspace = true
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "tiff", "webp", "bmp"] }
 # Pin: zune-jpeg 0.5.15 is the release we measured (ROADMAP M1.15); the 0.5.16 release candidate is not
 # adopted. `image` resolves to this exact version anyway; the pin keeps a lockfile refresh from moving it.
-zune-jpeg = "=0.5.15"
+zune-jpeg = "=0.5.17"
 # Baseline pure-Rust JPEG encoder (M1.21). `(MIT OR Apache-2.0) AND IJG`: the notices carry the IJG text.
 jpeg-encoder = "0.7"
 # PNG writer for the baseline encoder (8/16-bit, pHYs, iCCP); the decoder side stays behind `image`.
